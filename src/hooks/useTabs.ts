@@ -32,7 +32,7 @@ export function useTabs() {
   const closeTab = useCallback((id: TabId) => {
     const { tabs: current, activeId: active } = latest.current;
     setActiveId(activeAfterClose(current, id, active));
-    setTabs(current.filter((tab) => tab.id !== id));
+    setTabs((tabs) => tabs.filter((tab) => tab.id !== id));
   }, []);
 
   const switchTab = useCallback((step: 1 | -1) => {
@@ -46,7 +46,25 @@ export function useTabs() {
     void saveReadingPosition(id, position);
   }, []);
 
+  const loadMarkdown = useCallback((id: TabId, content: string) => {
+    setTabs((current) => current.map((tab) =>
+      tab.id === id && tab.kind === "markdown" ? { ...tab, content, savedContent: content } : tab,
+    ));
+  }, []);
+
+  const updateMarkdown = useCallback((id: TabId, content: string) => {
+    setTabs((current) => current.map((tab) =>
+      tab.id === id && tab.kind === "markdown" ? { ...tab, content } : tab,
+    ));
+  }, []);
+
+  const markMarkdownSaved = useCallback((id: TabId, savedContent: string) => {
+    setTabs((current) => current.map((tab) =>
+      tab.id === id && tab.kind === "markdown" ? { ...tab, savedContent } : tab,
+    ));
+  }, []);
+
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? null;
 
-  return { tabs, activeTab, activate: setActiveId, openFile, closeTab, switchTab, updatePdfPosition };
+  return { tabs, activeTab, activate: setActiveId, openFile, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved };
 }

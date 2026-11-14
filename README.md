@@ -4,10 +4,17 @@ A basic desktop PDF viewer built with Tauri and PDF.js.
 
 Run `pnpm install`, then `pnpm tauri dev`. Choose **Open folder** to browse
 folders and PDFs in the sidebar. Select a PDF to read it, use the toolbar to
-change pages or zoom, and use the sidebar toggle for light or dark mode.
+change pages or zoom, and use Ctrl+D to toggle PDF dark mode.
 Folder access is limited to folders selected in the native dialog. Symlinks
-are not shown. PDF.js applies its page color override in dark mode; image-heavy
-or scanned PDFs may not change colors.
+are not shown. PDF dark mode applies an inversion filter to page canvases.
+
+Open an existing Markdown or text file to edit it with visual formatting. The
+eye button switches to a read-only preview; Markdown markers appear near the
+cursor while editing. Changes autosave, and Ctrl+S saves immediately. If the
+file changes externally, autosave pauses and offers conflict resolution.
+Local images relative to the note are supported; external images are not
+loaded automatically. Files with mixed line endings must first be converted to
+consistent LF or CRLF.
 
 Folder access requires the Tauri desktop app; the browser preview only shows
 the interface.

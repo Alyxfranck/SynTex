@@ -1,4 +1,5 @@
 mod state;
+mod notes;
 mod workspace;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -8,9 +9,13 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .manage(workspace::WorkspaceState::default())
         .manage(state::StateStore::default())
+        .manage(notes::NoteStore::default())
         .invoke_handler(tauri::generate_handler![
             state::get_reading_position,
             state::set_reading_position,
+            notes::read_note,
+            notes::save_note,
+            notes::read_note_image,
             workspace::open_workspace,
             workspace::close_workspace,
             workspace::open_file,

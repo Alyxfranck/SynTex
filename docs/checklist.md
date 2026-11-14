@@ -22,7 +22,13 @@ External outline links open in the system's default application.
 open, edit and save, math, and images. 
 wysiwyg editor.
 
-Editor decision: CodeMirror 6 with live-preview extensions (hidden syntax, rendered headings, KaTeX math, images), like the old Viewer. The file stays plain Markdown, so `MarkdownTab.content` is a Markdown string.
+Editor decision: CodeMirror 6 edits the original Markdown source directly, with
+visual formatting and syntax revealed near the cursor. A separate read-only
+preview is available. Notes autosave, with a conflict warning if the file
+changes on disk; closing a tab or window waits for pending saves. Initial
+support includes headings, inline formatting, lists, tables, KaTeX math and
+local images. External images are not loaded automatically. Mixed line endings
+must be converted to LF or CRLF before editing.
 
 ## Sprint 2: Rich text documents
 
@@ -49,7 +55,7 @@ src/
     layout/      AppShell, TitleBar, Sidebar, TabBar, EmptyState
     workspace/   FileTree, FileTreeItem, FileIcon
     pdf/         PdfViewer
-    markdown/    MarkdownPlaceholder (CodeMirror editor later)
+    markdown/    MarkdownEditor
   hooks/         useTabs, useWorkspace, useWorkspaceChanges, useDirectoryEntries,
                  usePdfDocument, usePdfViewer, usePdfTheme, useShortcuts,
                  usePreventPageZoom, useWindowControls

@@ -246,3 +246,51 @@ button { font: inherit; }
 .empty-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-3); font-size: 14px; }
 .empty-state p { margin: 0; }
 .empty-state span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-3); font-size: 11px; }
+
+/* ---------- Markdown editor ---------- */
+.markdown-pane { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; background: var(--bg-0); }
+.markdown-pane:not(.active) { visibility: hidden; pointer-events: none; }
+.markdown-toolbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line); background: var(--bg-1); }
+.markdown-tools { display: flex; align-items: center; gap: 2px; }
+.markdown-tools button { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); cursor: pointer; }
+.markdown-tools button:hover:not(:disabled), .markdown-tools button[aria-pressed="true"] { background: var(--bg-hover); color: var(--text-1); }
+.markdown-tools button:disabled { opacity: .35; cursor: default; }
+.markdown-status { padding: 5px 8px; color: var(--text-3); font-size: 10px; text-align: right; }
+.markdown-error { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--line); color: var(--text-1); font-size: 12px; }
+.markdown-error span { flex: 1; min-width: 180px; }
+.markdown-error button { padding: 4px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); color: var(--text-1); cursor: pointer; }
+.markdown-error button:hover { background: var(--bg-hover); }
+.markdown-editor { flex: 1; min-height: 0; }
+.markdown-surface { display: flex; flex: 1; min-height: 0; }
+.markdown-surface[hidden] { display: none; }
+.markdown-editor .cm-editor { height: 100%; color: var(--text-1); font-family: "SF Pro Text", sans-serif; font-size: 14px; }
+.markdown-editor .cm-editor.cm-focused { outline: none; }
+.markdown-editor .cm-scroller { overflow: auto; line-height: 1.7; font-family: inherit; }
+.markdown-editor .cm-content { width: min(100%, 850px); min-height: 100%; margin: 0 auto; padding: 20px 36px 80px; caret-color: var(--text-1); }
+.markdown-editor .cm-line { padding: 0; }
+.markdown-editor .cm-selectionBackground, .markdown-editor .cm-focused .cm-selectionBackground { background: #444 !important; }
+.markdown-editor .cm-cursor { border-left-color: var(--text-1); }
+.md-heading { font-weight: 600; line-height: 1.4; }
+.md-heading-1 { font-size: 1.8em; }
+.md-heading-2 { font-size: 1.5em; }
+.md-heading-3 { font-size: 1.25em; }
+.md-heading-4, .md-heading-5, .md-heading-6 { font-size: 1.1em; }
+.md-strong { font-weight: 600; }
+.md-emphasis { font-style: italic; }
+.md-strike { text-decoration: line-through; }
+.md-inline-code { border-radius: 3px; background: var(--bg-3); font-family: monospace; }
+.md-link { text-decoration: underline; text-underline-offset: 2px; }
+.md-math-inline, .md-math-block { cursor: text; }
+.md-math-block { padding: 10px 0; text-align: center; }
+.md-image { display: inline-block; max-width: 100%; vertical-align: middle; cursor: text; }
+.md-image img { max-width: 100%; max-height: 600px; object-fit: contain; }
+.md-image-error { color: var(--text-2); font-size: 12px; }
+.md-marker { display: inline-block; min-width: 1em; color: var(--text-2); text-align: center; }
+.md-marker-bullet::before { content: "\2022"; }
+.md-marker-quote { width: 3px; min-width: 3px; height: 1em; margin-right: 8px; border-left: 2px solid var(--text-3); vertical-align: middle; }
+.md-marker-checked, .md-marker-unchecked { width: 1em; height: 1em; min-width: 1em; border: 1px solid var(--text-3); border-radius: 2px; vertical-align: middle; line-height: 1em; }
+.md-marker-checked::before { content: "\2713"; }
+.md-table { max-width: 100%; padding: 8px 0; overflow-x: auto; }
+.md-table table { width: 100%; border-collapse: collapse; }
+.md-table th, .md-table td { padding: 6px 10px; border: 1px solid var(--line-hover); text-align: left; }
+.md-table th { background: var(--bg-2); font-weight: 600; }
