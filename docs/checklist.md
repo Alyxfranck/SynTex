@@ -19,6 +19,10 @@ Add a TipTap (ProseMirror) editor for Word-style documents with a rich-text tool
 
 ## Shared:
  folder tree, tabs, split view, and light/dark theme.
+
+The sidebar supports multiple open workspace folders. Each root can be expanded
+or removed independently and is watched recursively for filesystem changes.
+Removing a root from the sidebar does not close its open document tabs.
 ****
 
 ### Structure of ui components 

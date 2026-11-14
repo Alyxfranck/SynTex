@@ -1,15 +1,12 @@
 import { createContext, useContext } from "react";
 
 export type WorkspaceChanges = {
-  /** Bumped on every watcher event. */
-  version: number;
-  /** Normalized paths of folders whose contents changed. */
-  dirs: ReadonlySet<string>;
+  /** Latest change sequence for each normalized folder path. */
+  versions: ReadonlyMap<string, number>;
 };
 
 export const WorkspaceChangesContext = createContext<WorkspaceChanges>({
-  version: 0,
-  dirs: new Set(),
+  versions: new Map(),
 });
 
 export function useWorkspaceChanges(): WorkspaceChanges {

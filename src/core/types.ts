@@ -15,6 +15,8 @@ export type WorkspaceEntry = {
 };
 
 export type Workspace = {
+  /** Canonical native identity, used to deduplicate and close this root. */
+  id: string;
   path: string;
   name: string;
 };

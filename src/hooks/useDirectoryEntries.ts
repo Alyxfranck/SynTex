@@ -10,11 +10,7 @@ type DirectoryState = { entries: WorkspaceEntry[] | null; error: string };
 export function useDirectoryEntries(path: string): DirectoryState {
   const changes = useWorkspaceChanges();
   const [state, setState] = useState<DirectoryState>({ entries: null, error: "" });
-  const [reloadCount, setReloadCount] = useState(0);
-
-  useEffect(() => {
-    if (changes.dirs.has(normalizePath(path))) setReloadCount((count) => count + 1);
-  }, [changes, path]);
+  const version = changes.versions.get(normalizePath(path)) ?? 0;
 
   useEffect(() => {
     let active = true;
@@ -28,7 +24,7 @@ export function useDirectoryEntries(path: string): DirectoryState {
     return () => {
       active = false;
     };
-  }, [path, reloadCount]);
+  }, [path, version]);
 
   return state;
 }

@@ -1,27 +1,39 @@
-import { ChevronDown } from "lucide-react";
-import { FileTree } from "@/components/workspace/FileTree";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { WorkspaceRoot } from "@/components/workspace/WorkspaceRoot";
 import type { Workspace, WorkspaceEntry } from "@/core/types";
 
 type SidebarProps = {
-  workspace: Workspace | null;
+  workspaces: Workspace[];
   error: string;
+  busy: boolean;
   selectedPath: string | null;
   onSelectFile: (file: WorkspaceEntry) => void;
+  onRemoveWorkspace: (workspace: Workspace) => void;
 };
 
-export function Sidebar({ workspace, error, selectedPath, onSelectFile }: SidebarProps) {
+export function Sidebar({ workspaces, error, busy, selectedPath, onSelectFile, onRemoveWorkspace }: SidebarProps) {
+  const [expanded, setExpanded] = useState(true);
+  const previousCount = useRef(workspaces.length);
+  useEffect(() => {
+    if (workspaces.length > previousCount.current) setExpanded(true);
+    previousCount.current = workspaces.length;
+  }, [workspaces.length]);
+
   return (
     <>
-      {workspace && (
-        <div className="section-label" title={workspace.path}>
-          <ChevronDown size={14} />
-          <span>{workspace.name}</span>
-        </div>
+      {workspaces.length > 0 && (
+        <button className="section-label section-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          <span>Workspace</span>
+        </button>
       )}
       {error && <p className="sidebar-error" role="alert">{error}</p>}
-      {workspace && (
-        <div className="file-browser">
-          <FileTree key={workspace.path} path={workspace.path} selectedPath={selectedPath} onSelectFile={onSelectFile} />
+      {workspaces.length > 0 && (
+        <div className="file-browser" hidden={!expanded}>
+          {workspaces.map((workspace) => (
+            <WorkspaceRoot key={workspace.id} workspace={workspace} selectedPath={selectedPath} busy={busy} onSelectFile={onSelectFile} onRemove={onRemoveWorkspace} />
+          ))}
         </div>
       )}
     </>

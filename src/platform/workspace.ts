@@ -19,16 +19,17 @@ export function openFile(): Promise<WorkspaceEntry | null> {
 }
 
 export function listDirectory(path: string): Promise<WorkspaceEntry[]> {
+  requireDesktop();
   return invoke<WorkspaceEntry[]>("list_dir", { path });
 }
 
-/** Watches the folder recursively, replacing any previous watch. */
-export function watchWorkspace(path: string): Promise<void> {
-  return invoke<void>("watch_workspace", { path });
+/** Removes one workspace and stops its watcher. */
+export function closeWorkspace(id: string): Promise<void> {
+  requireDesktop();
+  return invoke<void>("close_workspace", { id });
 }
 
-/** Returns a function that stops listening. */
-export function onWorkspaceChanged(callback: (change: WorkspaceChange) => void): () => void {
-  const unlisten = listen<WorkspaceChange>("workspace-changed", (event) => callback(event.payload));
-  return () => void unlisten.then((stop) => stop());
+export function onWorkspaceChanged(callback: (change: WorkspaceChange) => void): Promise<() => void> {
+  requireDesktop();
+  return listen<WorkspaceChange>("workspace-changed", (event) => callback(event.payload));
 }

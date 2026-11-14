@@ -17,7 +17,7 @@ import "./App.css";
 function App() {
   usePreventPageZoom();
   const { pdfTheme, togglePdfTheme } = usePdfTheme();
-  const { workspace, error, changes, chooseWorkspace, chooseFile } = useWorkspace();
+  const { workspaces, error, changes, busy, chooseWorkspace, chooseFile, removeWorkspace } = useWorkspace();
   const { tabs, activeTab, activate, openFile: openTab, closeTab, switchTab, updatePdfPosition } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
@@ -60,10 +60,12 @@ function App() {
         }
         sidebar={
           <Sidebar
-            workspace={workspace}
+            workspaces={workspaces}
             error={error}
+            busy={busy}
             selectedPath={activeTab?.path ?? null}
             onSelectFile={(file) => void openTab(file)}
+            onRemoveWorkspace={(workspace) => void removeWorkspace(workspace)}
           />
         }
       >

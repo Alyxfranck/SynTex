@@ -1,10 +1,10 @@
 use notify_debouncer_mini::{
     new_debouncer,
     notify::{RecommendedWatcher, RecursiveMode},
-    DebounceEventResult, DebouncedEvent, Debouncer,
+    DebounceEventHandler, DebounceEventResult, DebouncedEvent, Debouncer,
 };
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,9 +19,13 @@ const WATCH_DEBOUNCE: Duration = Duration::from_millis(300);
 /// webview is checked against them before it is listed or watched.
 #[derive(Default)]
 pub struct WorkspaceState {
-    roots: Mutex<Vec<PathBuf>>,
-    watcher: Mutex<Option<Debouncer<RecommendedWatcher>>>,
+    roots: Mutex<BTreeMap<PathBuf, OpenWorkspace>>,
     dialog_open: AtomicBool,
+}
+
+struct OpenWorkspace {
+    path: PathBuf,
+    _watcher: Debouncer<RecommendedWatcher>,
 }
 
 /// Allows one native file dialog at a time; released when dropped.
@@ -44,6 +48,7 @@ impl Drop for DialogGuard<'_> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
+    id: String,
     path: String,
     name: String,
 }
@@ -75,11 +80,43 @@ fn file_kind(path: &Path) -> Option<&'static str> {
 fn ensure_in_workspace(state: &WorkspaceState, path: &str) -> Result<PathBuf, String> {
     let canonical = fs::canonicalize(path).map_err(|err| err.to_string())?;
     let roots = state.roots.lock().map_err(|err| err.to_string())?;
-    if roots.iter().any(|root| canonical.starts_with(root)) {
+    if roots.keys().any(|root| canonical.starts_with(root)) {
         Ok(canonical)
     } else {
         Err("Path is outside the opened folders".to_string())
     }
+}
+
+fn add_workspace(
+    state: &WorkspaceState,
+    path: &Path,
+    handler: impl DebounceEventHandler,
+) -> Result<Workspace, String> {
+    let canonical = fs::canonicalize(path).map_err(|err| err.to_string())?;
+    let mut roots = state.roots.lock().map_err(|err| err.to_string())?;
+    if !roots.contains_key(&canonical) {
+        let mut watcher = new_debouncer(WATCH_DEBOUNCE, handler).map_err(|err| err.to_string())?;
+        watcher.watcher().watch(path, RecursiveMode::Recursive).map_err(|err| err.to_string())?;
+        roots.insert(canonical.clone(), OpenWorkspace { path: path.to_path_buf(), _watcher: watcher });
+    }
+
+    let open = roots.get(&canonical).ok_or("Workspace was not registered")?;
+    let name = open.path.file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| open.path.to_string_lossy().to_string());
+    Ok(Workspace {
+        id: canonical.to_string_lossy().to_string(),
+        path: open.path.to_string_lossy().to_string(),
+        name,
+    })
+}
+
+fn remove_workspace(state: &WorkspaceState, id: &str) -> Result<(), String> {
+    let removed = state.roots.lock().map_err(|err| err.to_string())?
+        .remove(Path::new(id))
+        .ok_or("Workspace is not open")?;
+    drop(removed);
+    Ok(())
 }
 
 #[tauri::command]
@@ -97,27 +134,31 @@ pub async fn open_workspace(
         return Ok(None);
     };
     let path = picked.path().to_path_buf();
-    let canonical = fs::canonicalize(&path).map_err(|err| err.to_string())?;
 
     app.fs_scope()
         .allow_directory(&path, true)
         .map_err(|err| err.to_string())?;
 
-    {
-        let mut roots = state.roots.lock().map_err(|err| err.to_string())?;
-        if !roots.contains(&canonical) {
-            roots.push(canonical);
+    let emitter = app.clone();
+    let workspace = add_workspace(&state, &path, move |result: DebounceEventResult| {
+        match result {
+            Ok(events) => {
+                let dirs = changed_dirs(&events);
+                if !dirs.is_empty() {
+                    if let Err(err) = emitter.emit("workspace-changed", WorkspaceChange { dirs }) {
+                        eprintln!("Could not emit workspace change: {err}");
+                    }
+                }
+            }
+            Err(err) => eprintln!("Workspace watcher error: {err}"),
         }
-    }
+    })?;
+    Ok(Some(workspace))
+}
 
-    let name = path
-        .file_name()
-        .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_else(|| path.to_string_lossy().to_string());
-    Ok(Some(Workspace {
-        path: path.to_string_lossy().to_string(),
-        name,
-    }))
+#[tauri::command]
+pub async fn close_workspace(state: State<'_, WorkspaceState>, id: String) -> Result<(), String> {
+    remove_workspace(&state, &id)
 }
 
 /// Lets the user pick a single PDF or note, and grants read access to just that file.
@@ -209,35 +250,6 @@ fn changed_dirs(events: &[DebouncedEvent]) -> Vec<String> {
     dirs.into_iter().collect()
 }
 
-/// Watches the folder recursively and emits `workspace-changed` with the
-/// folders whose contents changed. Replaces any previous watcher.
-#[tauri::command]
-pub async fn watch_workspace(
-    app: AppHandle,
-    state: State<'_, WorkspaceState>,
-    path: String,
-) -> Result<(), String> {
-    ensure_in_workspace(&state, &path)?;
-
-    let emitter = app.clone();
-    let mut debouncer = new_debouncer(WATCH_DEBOUNCE, move |result: DebounceEventResult| {
-        let Ok(events) = result else { return };
-        let dirs = changed_dirs(&events);
-        if !dirs.is_empty() {
-            let _ = emitter.emit("workspace-changed", WorkspaceChange { dirs });
-        }
-    })
-    .map_err(|err| err.to_string())?;
-
-    debouncer
-        .watcher()
-        .watch(Path::new(&path), RecursiveMode::Recursive)
-        .map_err(|err| err.to_string())?;
-
-    *state.watcher.lock().map_err(|err| err.to_string())? = Some(debouncer);
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -313,12 +325,81 @@ mod tests {
         let inside = temp_workspace("inside");
         let outside = temp_workspace("outside");
         let state = WorkspaceState::default();
-        state.roots.lock().unwrap().push(fs::canonicalize(&inside).unwrap());
+        let (tx, _rx) = mpsc::channel();
+        let workspace = add_workspace(&state, &inside, tx).unwrap();
 
         assert!(ensure_in_workspace(&state, inside.to_str().unwrap()).is_ok());
         assert!(ensure_in_workspace(&state, outside.to_str().unwrap()).is_err());
 
+        remove_workspace(&state, &workspace.id).unwrap();
         fs::remove_dir_all(&inside).unwrap();
         fs::remove_dir_all(&outside).unwrap();
+    }
+
+    #[test]
+    fn watches_multiple_roots_and_removes_them_independently() {
+        let first = temp_workspace("multi-first");
+        let second = temp_workspace("multi-second");
+        let first_nested = first.join("nested");
+        let second_nested = second.join("nested");
+        fs::create_dir_all(&first_nested).unwrap();
+        fs::create_dir_all(&second_nested).unwrap();
+
+        let state = WorkspaceState::default();
+        let (tx, rx) = mpsc::channel();
+        let first_root = add_workspace(&state, &first, tx.clone()).unwrap();
+        let second_root = add_workspace(&state, &second, tx.clone()).unwrap();
+        let duplicate = add_workspace(&state, &first.join("."), tx).unwrap();
+        assert_eq!(first_root.id, duplicate.id);
+        assert_eq!(state.roots.lock().unwrap().len(), 2);
+
+        fs::write(first_nested.join("one.pdf"), "a").unwrap();
+        fs::write(second_nested.join("two.md"), "b").unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(8);
+        let mut changed = BTreeSet::new();
+        while !changed.contains(&first_nested.to_string_lossy().to_string())
+            || !changed.contains(&second_nested.to_string_lossy().to_string())
+        {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            let events = rx.recv_timeout(remaining).unwrap().unwrap();
+            changed.extend(changed_dirs(&events));
+        }
+        assert!(changed.contains(&first_nested.to_string_lossy().to_string()));
+        assert!(changed.contains(&second_nested.to_string_lossy().to_string()));
+
+        remove_workspace(&state, &first_root.id).unwrap();
+        assert!(ensure_in_workspace(&state, first.to_str().unwrap()).is_err());
+        assert!(ensure_in_workspace(&state, second.to_str().unwrap()).is_ok());
+        let last_file = second_nested.join("three.md");
+        fs::write(&last_file, "c").unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(8);
+        loop {
+            let remaining = deadline.saturating_duration_since(std::time::Instant::now());
+            let events = rx.recv_timeout(remaining).unwrap().unwrap();
+            if events.iter().any(|event| event.path == last_file) {
+                break;
+            }
+        }
+
+        remove_workspace(&state, &second_root.id).unwrap();
+        fs::remove_dir_all(&first).unwrap();
+        fs::remove_dir_all(&second).unwrap();
+    }
+
+    #[test]
+    fn removing_parent_keeps_explicitly_opened_child_authorized() {
+        let parent = temp_workspace("overlap");
+        let child = parent.join("child");
+        fs::create_dir(&child).unwrap();
+        let state = WorkspaceState::default();
+        let (tx, _rx) = mpsc::channel();
+        let parent_root = add_workspace(&state, &parent, tx.clone()).unwrap();
+        let child_root = add_workspace(&state, &child, tx).unwrap();
+
+        remove_workspace(&state, &parent_root.id).unwrap();
+        assert!(ensure_in_workspace(&state, parent.to_str().unwrap()).is_err());
+        assert!(ensure_in_workspace(&state, child.to_str().unwrap()).is_ok());
+        remove_workspace(&state, &child_root.id).unwrap();
+        fs::remove_dir_all(&parent).unwrap();
     }
 }

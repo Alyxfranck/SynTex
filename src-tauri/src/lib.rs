@@ -12,9 +12,9 @@ pub fn run() {
             state::get_reading_position,
             state::set_reading_position,
             workspace::open_workspace,
+            workspace::close_workspace,
             workspace::open_file,
             workspace::list_dir,
-            workspace::watch_workspace,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");
