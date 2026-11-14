@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { WorkspaceRoot } from "@/components/workspace/WorkspaceRoot";
+import { PdfBookmarks } from "@/components/pdf/PdfBookmarks";
 import type { Workspace, WorkspaceEntry } from "@/core/types";
+import type { PdfOutlineSidebarState } from "@/hooks/usePdfOutline";
 
 type SidebarProps = {
   workspaces: Workspace[];
@@ -10,9 +12,10 @@ type SidebarProps = {
   selectedPath: string | null;
   onSelectFile: (file: WorkspaceEntry) => void;
   onRemoveWorkspace: (workspace: Workspace) => void;
+  outline: PdfOutlineSidebarState | null;
 };
 
-export function Sidebar({ workspaces, error, busy, selectedPath, onSelectFile, onRemoveWorkspace }: SidebarProps) {
+export function Sidebar({ workspaces, error, busy, selectedPath, onSelectFile, onRemoveWorkspace, outline }: SidebarProps) {
   const [expanded, setExpanded] = useState(true);
   const previousCount = useRef(workspaces.length);
   useEffect(() => {
@@ -36,6 +39,7 @@ export function Sidebar({ workspaces, error, busy, selectedPath, onSelectFile, o
           ))}
         </div>
       )}
+      {outline && <PdfBookmarks key={outline.tabId} outline={outline} />}
     </>
   );
 }

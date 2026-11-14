@@ -8,6 +8,7 @@ import { MarkdownPlaceholder } from "@/components/markdown/MarkdownPlaceholder";
 import { PdfViewer } from "@/components/pdf/PdfViewer";
 import { WorkspaceChangesContext } from "@/hooks/useWorkspaceChanges";
 import { usePdfTheme } from "@/hooks/usePdfTheme";
+import type { PdfOutlineSidebarState } from "@/hooks/usePdfOutline";
 import { usePreventPageZoom } from "@/hooks/usePreventPageZoom";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useTabs } from "@/hooks/useTabs";
@@ -20,6 +21,7 @@ function App() {
   const { workspaces, error, changes, busy, chooseWorkspace, chooseFile, removeWorkspace } = useWorkspace();
   const { tabs, activeTab, activate, openFile: openTab, closeTab, switchTab, updatePdfPosition } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
 
   async function openWorkspace() {
     if (await chooseWorkspace()) setSidebarOpen(true);
@@ -64,6 +66,7 @@ function App() {
             error={error}
             busy={busy}
             selectedPath={activeTab?.path ?? null}
+            outline={activeTab?.kind === "pdf" && outline?.tabId === activeTab.id ? outline : null}
             onSelectFile={(file) => void openTab(file)}
             onRemoveWorkspace={(workspace) => void removeWorkspace(workspace)}
           />
@@ -80,6 +83,7 @@ function App() {
                   active={tab.id === activeTab?.id}
                   dark={pdfTheme === "dark"}
                   onPositionChange={(position) => updatePdfPosition(tab.id, position)}
+                  onOutlineChange={setOutline}
                 />
               ),
           )}

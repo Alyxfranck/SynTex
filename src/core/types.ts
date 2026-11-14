@@ -49,9 +49,12 @@ export type PdfPosition = {
 export const DEFAULT_PDF_POSITION: PdfPosition = { page: 1, zoom: 1, offset: 0, savedAt: 0 };
 
 export type PdfOutlineItem = {
+  id: string;
   title: string;
   /** 1-based page number, or null when the destination can't be resolved. */
   page: number | null;
+  destination: string | unknown[] | null;
+  url: string | null;
   children: PdfOutlineItem[];
 };
 

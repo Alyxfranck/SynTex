@@ -26,6 +26,7 @@ type Options = {
  */
 export function usePdfViewer({ doc, container, viewer: viewerElement, initialPosition, onPositionChange }: Options) {
   const viewerRef = useRef<PDFViewer | null>(null);
+  const linkServiceRef = useRef<PDFLinkService | null>(null);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1);
   /** True once the saved position is restored and the page you land on is drawn. */
@@ -58,6 +59,7 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     });
     linkService.setViewer(viewer);
     viewerRef.current = viewer;
+    linkServiceRef.current = linkService;
 
     // Nothing is reported until the saved position has been restored, so the
     // intermediate scroll positions during loading never overwrite it.
@@ -177,6 +179,7 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
       viewer.setDocument(null as never);
       linkService.setDocument(null as never, null);
       viewerRef.current = null;
+      linkServiceRef.current = null;
     };
   }, [doc, container, viewerElement]);
 
@@ -185,11 +188,16 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     if (viewer && target >= 1 && target <= viewer.pagesCount) viewer.currentPageNumber = target;
   }, []);
 
+  const goToDestination = useCallback(async (destination: string | unknown[]) => {
+    if (!linkServiceRef.current) throw new Error("The PDF is not ready for navigation");
+    await linkServiceRef.current.goToDestination(destination);
+  }, []);
+
   const zoomIn = useCallback(() => viewerRef.current?.increaseScale({ drawingDelay: DRAWING_DELAY }), []);
   const zoomOut = useCallback(() => viewerRef.current?.decreaseScale({ drawingDelay: DRAWING_DELAY }), []);
   const resetZoom = useCallback(() => {
     if (viewerRef.current) viewerRef.current.currentScaleValue = DEFAULT_SCALE;
   }, []);
 
-  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, zoomIn, zoomOut, resetZoom };
+  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, goToDestination, zoomIn, zoomOut, resetZoom };
 }

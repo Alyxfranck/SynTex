@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, FileText, ZoomIn, ZoomOut } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { Button } from "@/components/ui/button";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
+import { usePdfOutline, type PdfOutlineSidebarState } from "@/hooks/usePdfOutline";
 import { usePdfViewer } from "@/hooks/usePdfViewer";
 import { useShortcuts } from "@/hooks/useShortcuts";
-import type { PdfPosition, PdfTab } from "@/core/types";
+import { errorMessage } from "@/lib/files";
+import { openExternalUrl } from "@/platform/window";
+import type { PdfOutlineItem, PdfPosition, PdfTab } from "@/core/types";
 
 type PdfViewerProps = {
   tab: PdfTab;
@@ -13,13 +16,15 @@ type PdfViewerProps = {
   active: boolean;
   dark: boolean;
   onPositionChange: (position: PdfPosition) => void;
+  onOutlineChange: (outline: PdfOutlineSidebarState) => void;
 };
 
-export function PdfViewer({ tab, active, dark, onPositionChange }: PdfViewerProps) {
+export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange }: PdfViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   const { doc, error } = usePdfDocument(tab.path);
-  const { page, numPages, scale, ready, goToPage, zoomIn, zoomOut, resetZoom } = usePdfViewer({
+  const outline = usePdfOutline(doc);
+  const { page, numPages, scale, ready, goToPage, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
     doc,
     container,
     viewer,
@@ -27,6 +32,33 @@ export function PdfViewer({ tab, active, dark, onPositionChange }: PdfViewerProp
     onPositionChange,
   });
   const [pageText, setPageText] = useState("1");
+  const [bookmarkError, setBookmarkError] = useState("");
+
+  const navigateBookmark = useCallback((item: PdfOutlineItem) => {
+    setBookmarkError("");
+    const navigation = item.destination !== null
+      ? item.page !== null
+        ? goToDestination(item.destination)
+        : Promise.reject(new Error("The bookmark destination could not be resolved"))
+      : item.url ? openExternalUrl(item.url) : Promise.reject(new Error("Bookmark has no destination"));
+    void navigation.catch((err: unknown) => {
+      console.error("Could not open PDF bookmark:", err);
+      setBookmarkError(`Could not open bookmark: ${errorMessage(err)}`);
+    });
+  }, [goToDestination]);
+
+  useEffect(() => {
+    if (active) {
+      onOutlineChange({
+        tabId: tab.id,
+        items: outline?.items ?? [],
+        page,
+        ready,
+        error: outline?.error || bookmarkError,
+        onNavigate: navigateBookmark,
+      });
+    }
+  }, [active, tab.id, outline, page, ready, bookmarkError, navigateBookmark, onOutlineChange]);
 
   useEffect(() => setPageText(String(page)), [page]);
 
@@ -49,10 +81,6 @@ export function PdfViewer({ tab, active, dark, onPositionChange }: PdfViewerProp
   return (
     <div className={`pdf-pane ${active ? "active" : ""}`} inert={!active}>
       <header className="viewer-toolbar">
-        <div className="document-title">
-          <FileText size={14} />
-          <span title={tab.title}>{tab.title}</span>
-        </div>
         <div className="viewer-controls">
           <Button variant="ghost" size="icon-sm" aria-label="Previous page" title="Previous Page" disabled={!doc || page <= 1} onClick={() => goToPage(page - 1)}>
             <ChevronLeft />

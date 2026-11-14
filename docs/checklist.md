@@ -4,6 +4,17 @@
 
 continuous scroll, zoom, search, outline, remembered position, darkmode. annotations ( highlights, comments), 
 
+PDF bookmarks show the active document's embedded outline in the sidebar. Nested
+entries can be expanded, and selecting a destination navigates within the PDF.
+External outline links open in the system's default application.
+
+### PDF annotation toolbar
+
+- [ ] Add text, highlight, and draw tools.
+- [ ] Open a popover when a tool is selected.
+- [ ] Offer color and thickness controls for highlighting and drawing.
+- [ ] Offer text-specific options, including color and font size.
+
 
 
 ## Markdown 
