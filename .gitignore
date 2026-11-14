@@ -6,6 +6,7 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+pnpm-lock.yaml*
 
 node_modules
 dist
@@ -15,6 +16,8 @@ dist-ssr
 
 # Editor directories and files
 .vscode/*
+.vscode
+
 !.vscode/extensions.json
 .idea
 .DS_Store
