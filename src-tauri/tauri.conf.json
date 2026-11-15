@@ -12,6 +12,7 @@
   "app": {
     "windows": [
       {
+        "backgroundColor": "#000000",
         "label": "main",
         "title": "SynTex",
         "width": 1200,
