@@ -12,7 +12,7 @@ export function AppShell({ titleBar, sidebar, sidebarOpen, children }: AppShellP
     <div className="app">
       {titleBar}
       <div className="main-layout">
-        <aside className={`sidebar ${sidebarOpen ? "" : "collapsed"}`}>
+        <aside className={`app-sidebar ${sidebarOpen ? "" : "collapsed"}`} inert={!sidebarOpen}>
           <div className="sidebar-content">{sidebar}</div>
         </aside>
         <main className="viewer">{children}</main>

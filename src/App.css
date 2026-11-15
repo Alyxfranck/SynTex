@@ -154,8 +154,8 @@ button { font: inherit; }
 .titlebar-menu [data-slot="dropdown-menu-separator"] { margin: 4px 0; background: var(--line); }
 
 /* ---------- Sidebar ---------- */
-.sidebar { flex-shrink: 0; width: var(--sidebar-w); overflow: hidden; background: var(--bg-1); border-right: 1px solid var(--line); transition: width 200ms ease, opacity 200ms ease; }
-.sidebar.collapsed { width: 0; opacity: 0; border-right: 0; }
+.app-sidebar { flex-shrink: 0; width: var(--sidebar-w); overflow: hidden; background: var(--bg-1); border-right: 1px solid var(--line); transition: width 200ms ease, opacity 200ms ease; }
+.app-sidebar.collapsed { width: 0; opacity: 0; border-right: 0; }
 .sidebar-content { display: flex; flex-direction: column; width: var(--sidebar-w); height: 100%; }
 .section-label { display: flex; align-items: center; gap: 6px; padding: 12px 14px 6px; color: var(--text-3); font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
 .section-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
