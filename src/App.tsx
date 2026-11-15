@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { flushSync } from "react-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { SplitDivider } from "@/components/layout/SplitDivider";
 import { TabBar } from "@/components/layout/TabBar";
 import { TitleBar } from "@/components/layout/TitleBar";
 import { MarkdownEditor } from "@/components/markdown/MarkdownEditor";
@@ -17,18 +18,34 @@ import { usePreventPageZoom } from "@/hooks/usePreventPageZoom";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useTabs } from "@/hooks/useTabs";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import type { PaneSide } from "@/lib/splitView";
+import { adjacentTabId } from "@/lib/tabs";
 import "./App.css";
 
 function App() {
   usePreventPageZoom();
   const { pdfTheme, togglePdfTheme } = usePdfTheme();
   const { workspaces, error, changes, busy, chooseWorkspace, chooseFile, removeWorkspace } = useWorkspace();
-  const { tabs, activeTab, activate, openFile: openTab, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
+  const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
   const [closeError, setCloseError] = useState("");
   const [closingWindow, setClosingWindow] = useState(false);
+  const [splitPosition, setSplitPosition] = useState(50);
+  const paneStack = useRef<HTMLDivElement>(null);
   const markdownHandles = useRef(new Map<string, MarkdownHandle>());
+  const documentFrames = useRef(new Map<string, HTMLDivElement>());
+  const pendingTabFocus = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    const id = pendingTabFocus.current;
+    if (!id) return;
+    pendingTabFocus.current = null;
+    if (activeTab?.id !== id) return;
+    const frame = documentFrames.current.get(id);
+    const target = frame?.querySelector<HTMLElement>(".markdown-surface:not([hidden]) .cm-content[contenteditable='true'], .viewer-container");
+    (target ?? frame)?.focus();
+  });
 
   const registerMarkdown = useCallback((id: string, handle: MarkdownHandle | null) => {
     if (handle) markdownHandles.current.set(id, handle);
@@ -96,6 +113,17 @@ function App() {
 
   const toggleSidebar = () => setSidebarOpen((open) => !open);
   const goHome = () => activate(null);
+  const otherVisibleId = view.split ? view[view.focused === "left" ? "right" : "left"] : null;
+  const paneSides: PaneSide[] = view.split ? ["left", "right"] : ["left"];
+  const paneStyle = (side: PaneSide) => view.split
+    ? side === "left"
+      ? { left: 0, width: `${splitPosition}%` }
+      : { left: `${splitPosition}%`, width: `${100 - splitPosition}%` }
+    : { left: 0, width: "100%" };
+  const switchAndFocusTab = (step: 1 | -1) => {
+    pendingTabFocus.current = adjacentTabId(tabs, activeTab?.id ?? null, step);
+    switchTab(step);
+  };
 
   useShortcuts([
     { key: "b", action: toggleSidebar },
@@ -105,8 +133,8 @@ function App() {
     { key: "o", shift: true, action: () => void openWorkspace() },
     { key: "w", action: () => activeTab && void requestCloseTab(activeTab.id) },
     { key: "s", action: () => activeTab && void markdownHandles.current.get(activeTab.id)?.flush() },
-    { key: "Tab", action: () => switchTab(1) },
-    { key: "Tab", shift: true, action: () => switchTab(-1) },
+    { key: "Tab", action: () => switchAndFocusTab(1) },
+    { key: "Tab", shift: true, action: () => switchAndFocusTab(-1) },
   ]);
 
   return (
@@ -116,11 +144,13 @@ function App() {
         titleBar={
           <TitleBar
             sidebarOpen={sidebarOpen}
+            split={view.split}
             onToggleSidebar={toggleSidebar}
             onHome={goHome}
             onOpenFile={openFile}
             onOpenFolder={openWorkspace}
             onTogglePdfDark={togglePdfTheme}
+            onToggleSplit={toggleSplitView}
           />
         }
         sidebar={
@@ -135,34 +165,72 @@ function App() {
           />
         }
       >
-        <TabBar tabs={tabs} activeId={activeTab?.id ?? null} onActivate={activate} onClose={(id) => void requestCloseTab(id)} />
-        <div className="pane-stack">
-          {tabs.map(
-            (tab) =>
-              tab.kind === "pdf" && (
-                <PdfViewer
-                  key={tab.id}
-                  tab={tab}
-                  active={tab.id === activeTab?.id}
-                  dark={pdfTheme === "dark"}
-                  onPositionChange={(position) => updatePdfPosition(tab.id, position)}
-                  onOutlineChange={setOutline}
-                />
-              ),
+        <TabBar tabs={tabs} activeId={activeTab?.id ?? null} otherVisibleId={otherVisibleId} onActivate={activate} onClose={(id) => void requestCloseTab(id)} />
+        <div className="pane-stack" ref={paneStack}>
+          {tabs.map((tab) => {
+            const side: PaneSide | null = view.left === tab.id ? "left" : view.split && view.right === tab.id ? "right" : null;
+            const visible = side !== null;
+            return (
+              <div
+                key={tab.id}
+                ref={(element) => {
+                  if (element) documentFrames.current.set(tab.id, element);
+                  else documentFrames.current.delete(tab.id);
+                }}
+                className={`document-frame ${visible ? "" : "hidden"} ${view.split && side === view.focused ? "focused" : ""}`}
+                style={paneStyle(side ?? "left")}
+                role="region"
+                aria-label={`${side === "right" ? "Right" : "Left"} pane: ${tab.title}`}
+                tabIndex={visible ? 0 : -1}
+                inert={!visible}
+                onPointerDownCapture={() => { if (side) focusPane(side); }}
+                onFocusCapture={() => { if (side) focusPane(side); }}
+              >
+                {tab.kind === "pdf" ? (
+                  <PdfViewer
+                    tab={tab}
+                    active={visible}
+                    focused={tab.id === activeTab?.id}
+                    dark={pdfTheme === "dark"}
+                    onPositionChange={(position) => updatePdfPosition(tab.id, position)}
+                    onOutlineChange={setOutline}
+                  />
+                ) : (
+                  <MarkdownEditor
+                    tab={tab}
+                    active={visible}
+                    closing={closingWindow}
+                    onLoad={(text) => loadMarkdown(tab.id, text)}
+                    onChange={(text) => updateMarkdown(tab.id, text)}
+                    onSaved={(text) => markMarkdownSaved(tab.id, text)}
+                    register={registerMarkdown}
+                  />
+                )}
+              </div>
+            );
+          })}
+          {paneSides.map((side) =>
+            view[side] === null && (
+              <div
+                key={`empty-${side}`}
+                className={`document-frame empty-pane ${view.split && side === view.focused ? "focused" : ""}`}
+                style={paneStyle(side)}
+                role="region"
+                aria-label={`${side === "left" ? "Left" : "Right"} pane: empty`}
+                tabIndex={0}
+                onPointerDownCapture={() => focusPane(side)}
+                onFocusCapture={() => focusPane(side)}
+              >
+                {view.split ? (
+                  <div className="split-empty">
+                    <span>Select a tab or open a file</span>
+                    <button onClick={() => void openFile()}>Open File</button>
+                  </div>
+                ) : <EmptyState onOpenFile={openFile} onOpenFolder={openWorkspace} />}
+              </div>
+            ),
           )}
-          {tabs.map((tab) => tab.kind === "markdown" && (
-            <MarkdownEditor
-              key={tab.id}
-              tab={tab}
-              active={tab.id === activeTab?.id}
-              closing={closingWindow}
-              onLoad={(text) => loadMarkdown(tab.id, text)}
-              onChange={(text) => updateMarkdown(tab.id, text)}
-              onSaved={(text) => markMarkdownSaved(tab.id, text)}
-              register={registerMarkdown}
-            />
-          ))}
-          {!activeTab && <EmptyState onOpenFile={openFile} onOpenFolder={openWorkspace} />}
+          {view.split && <SplitDivider container={paneStack} position={splitPosition} onChange={setSplitPosition} />}
         </div>
       </AppShell>
     </WorkspaceChangesContext.Provider>

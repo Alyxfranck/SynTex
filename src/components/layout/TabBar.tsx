@@ -5,11 +5,12 @@ import type { Tab, TabId } from "@/core/types";
 type TabBarProps = {
   tabs: Tab[];
   activeId: TabId | null;
+  otherVisibleId: TabId | null;
   onActivate: (id: TabId) => void;
   onClose: (id: TabId) => void;
 };
 
-export function TabBar({ tabs, activeId, onActivate, onClose }: TabBarProps) {
+export function TabBar({ tabs, activeId, otherVisibleId, onActivate, onClose }: TabBarProps) {
   if (tabs.length === 0) return null;
 
   return (
@@ -19,9 +20,16 @@ export function TabBar({ tabs, activeId, onActivate, onClose }: TabBarProps) {
           key={tab.id}
           role="tab"
           aria-selected={tab.id === activeId}
-          className={`tab ${tab.id === activeId ? "active" : ""}`}
+          className={`tab ${tab.id === activeId ? "active" : tab.id === otherVisibleId ? "visible" : ""}`}
           title={tab.path ?? tab.title}
+          tabIndex={0}
           onClick={() => onActivate(tab.id)}
+          onKeyDown={(event) => {
+            if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault();
+              onActivate(tab.id);
+            }
+          }}
           onAuxClick={(event) => event.button === 1 && onClose(tab.id)}
         >
           <span className="tab-title">{tab.title}</span>

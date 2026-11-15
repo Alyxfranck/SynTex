@@ -16,6 +16,13 @@ Local images relative to the note are supported; external images are not
 loaded automatically. Files with mixed line endings must first be converted to
 consistent LF or CRLF.
 
+Use the split-view button or View menu to show two documents side by side.
+Click a pane, then choose a tab or open a file to change that pane. Selecting a
+tab already visible in the other pane focuses it instead. Drag the divider (or
+focus it and use the arrow keys) to resize the panes. Closing split view keeps
+the focused document visible; all other tabs remain open.
+Use Ctrl+Tab or Ctrl+Shift+Tab to switch between open tabs.
+
 Folder access requires the Tauri desktop app; the browser preview only shows
 the interface.
 

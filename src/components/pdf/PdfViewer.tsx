@@ -12,14 +12,15 @@ import type { PdfOutlineItem, PdfPosition, PdfTab } from "@/core/types";
 
 type PdfViewerProps = {
   tab: PdfTab;
-  /** Every open PDF stays mounted so switching tabs is instant; only the active one is shown. */
+  /** Every open PDF stays mounted so switching tabs is instant. */
   active: boolean;
+  focused: boolean;
   dark: boolean;
   onPositionChange: (position: PdfPosition) => void;
   onOutlineChange: (outline: PdfOutlineSidebarState) => void;
 };
 
-export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange }: PdfViewerProps) {
+export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange }: PdfViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   const { doc, error } = usePdfDocument(tab.path);
@@ -48,7 +49,7 @@ export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange
   }, [goToDestination]);
 
   useEffect(() => {
-    if (active) {
+    if (focused) {
       onOutlineChange({
         tabId: tab.id,
         items: outline?.items ?? [],
@@ -58,7 +59,7 @@ export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange
         onNavigate: navigateBookmark,
       });
     }
-  }, [active, tab.id, outline, page, ready, bookmarkError, navigateBookmark, onOutlineChange]);
+  }, [focused, tab.id, outline, page, ready, bookmarkError, navigateBookmark, onOutlineChange]);
 
   useEffect(() => setPageText(String(page)), [page]);
 
@@ -69,7 +70,7 @@ export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange
       { key: "-", action: zoomOut },
       { key: "0", action: resetZoom },
     ],
-    active,
+    focused,
   );
 
   function commitPage() {
@@ -115,7 +116,7 @@ export function PdfViewer({ tab, active, dark, onPositionChange, onOutlineChange
         </div>
       </header>
       <div className={`document-area ${dark ? "pdf-dark" : ""} ${ready ? "ready" : ""}`}>
-        <div className="viewer-container" ref={container}>
+        <div className="viewer-container" ref={container} tabIndex={0} aria-label="PDF pages">
           <div className="pdfViewer" ref={viewer} />
         </div>
         {error ? (

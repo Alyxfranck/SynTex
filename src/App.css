@@ -141,6 +141,7 @@ button { font: inherit; }
 .titlebar-controls { display: flex; align-items: center; height: 100%; }
 .window-btn { display: flex; align-items: center; justify-content: center; width: 46px; height: 100%; border: 0; background: transparent; color: var(--text-2); cursor: pointer; transition: background var(--transition), color var(--transition); }
 .window-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-1); }
+.window-btn[aria-pressed="true"] { background: var(--bg-active); color: var(--text-1); }
 .window-btn:disabled { opacity: .35; cursor: default; }
 .window-btn.close:hover { background: #c42b1c; color: #fff; }
 
@@ -196,6 +197,8 @@ button { font: inherit; }
 .tab { display: flex; flex-shrink: 0; align-items: center; gap: 6px; min-width: 80px; max-width: 180px; height: 100%; padding: 0 10px; border-right: 1px solid var(--line); color: var(--text-2); font-size: 12px; cursor: pointer; transition: background var(--transition), color var(--transition); }
 .tab:hover { background: var(--bg-2); color: var(--text-1); }
 .tab.active { background: var(--bg-3); color: var(--text-1); }
+.tab.visible { background: var(--bg-2); color: var(--text-1); }
+.tab:focus-visible { outline: 1px solid var(--text-2); outline-offset: -2px; }
 .tab-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab-dirty { width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%; background: var(--text-1); }
 .tab-close { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 16px; height: 16px; border: 0; border-radius: 3px; background: transparent; color: var(--text-3); cursor: pointer; opacity: 0; transition: opacity var(--transition), background var(--transition), color var(--transition); }
@@ -204,6 +207,18 @@ button { font: inherit; }
 
 /* ---------- Document viewer ---------- */
 .pane-stack { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.document-frame { position: absolute; top: 0; bottom: 0; min-width: 0; }
+.document-frame.hidden { visibility: hidden; pointer-events: none; }
+.document-frame.focused::after { position: absolute; inset: 0; z-index: 8; border-top: 2px solid var(--text-3); pointer-events: none; content: ""; }
+.document-frame:focus-visible { outline: 1px solid var(--text-2); outline-offset: -2px; }
+.empty-pane { display: flex; }
+.split-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-3); text-align: center; }
+.split-empty button { padding: 6px 12px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-2); color: var(--text-2); cursor: pointer; }
+.split-empty button:hover { background: var(--bg-hover); color: var(--text-1); }
+.split-divider { position: absolute; top: 0; bottom: 0; z-index: 10; width: 8px; transform: translateX(-50%); cursor: col-resize; touch-action: none; }
+.split-divider::after { position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: var(--line-hover); content: ""; }
+.split-divider:hover::after, .split-divider:focus-visible::after { background: var(--text-2); }
+.split-divider:focus-visible { outline: none; }
 /* Inactive PDFs keep their size (and scroll position, which display:none would reset) but are not shown. */
 .pdf-pane { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .pdf-pane:not(.active) { visibility: hidden; pointer-events: none; }

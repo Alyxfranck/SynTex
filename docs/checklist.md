@@ -40,6 +40,11 @@ Add a TipTap (ProseMirror) editor for Word-style documents with a rich-text tool
 The sidebar supports multiple open workspace folders. Each root can be expanded
 or removed independently and is watched recursively for filesystem changes.
 Removing a root from the sidebar does not close its open document tabs.
+
+Split view displays two different open documents side by side. The focused pane
+controls tab selection, shortcuts and PDF bookmarks. The divider can be
+resized with the pointer or keyboard, and closing split view keeps the focused
+document visible without closing other tabs.
 ****
 
 ### Structure of ui components 
