@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function WorkspaceRoot({ workspace, selectedPath, busy, onSelectFile, onRemove }: Props) {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <div className="workspace-root">
