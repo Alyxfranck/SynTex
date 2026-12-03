@@ -1,4 +1,9 @@
+mod index_db;
+mod indexer;
 mod notes;
+mod ocr;
+pub mod pdf_extract;
+mod search;
 pub(crate) mod state;
 mod workspace;
 
@@ -10,6 +15,7 @@ pub fn run() {
         .manage(workspace::WorkspaceState::default())
         .manage(state::StateStore::default())
         .manage(notes::NoteStore::default())
+        .manage(std::sync::Arc::new(indexer::IndexState::default()))
         .invoke_handler(tauri::generate_handler![
             state::get_recent_workspaces,
             state::remove_recent_workspace,
@@ -24,6 +30,10 @@ pub fn run() {
             workspace::open_file,
             workspace::save_new_note,
             workspace::list_dir,
+            search::search_workspaces,
+            indexer::start_search_index,
+            indexer::prioritize_search_index,
+            indexer::set_pdf_ocr,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

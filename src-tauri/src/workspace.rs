@@ -7,6 +7,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, OpenOptions};
 use std::io::Write;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -76,13 +77,78 @@ struct WorkspaceChange {
     dirs: Vec<String>,
 }
 
-fn file_kind(path: &Path) -> Option<&'static str> {
+pub(crate) fn file_kind(path: &Path) -> Option<&'static str> {
     let ext = path.extension()?.to_string_lossy().to_lowercase();
     match ext.as_str() {
         "pdf" => Some("pdf"),
         "md" | "markdown" | "txt" => Some("markdown"),
         _ => None,
     }
+}
+
+pub(crate) fn search_roots(state: &WorkspaceState) -> Result<Vec<PathBuf>, String> {
+    let roots = state.roots.lock().map_err(|err| err.to_string())?;
+    let mut ordered: Vec<_> = roots.iter().collect();
+    ordered.sort_by_key(|(canonical, _)| canonical.components().count());
+    let mut selected: Vec<&PathBuf> = Vec::new();
+    let mut paths = Vec::new();
+    for (canonical, workspace) in ordered {
+        if selected.iter().any(|root| canonical.starts_with(root)) {
+            continue;
+        }
+        selected.push(canonical);
+        paths.push(workspace.path.clone());
+    }
+    Ok(paths)
+}
+
+/// Visits every supported file below `roots` (name and kind are passed along).
+/// Hidden entries and symlinks are skipped, like in the folder tree. Returns how
+/// many folders or entries could not be read.
+pub(crate) fn walk_files(
+    roots: Vec<PathBuf>,
+    mut visit: impl FnMut(&Path, &str, &'static str) -> ControlFlow<()>,
+) -> usize {
+    let mut skipped = 0;
+    let mut visited = BTreeSet::new();
+    let mut pending = roots;
+    while let Some(dir) = pending.pop() {
+        if !visited.insert(dir.clone()) {
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(&dir) else {
+            skipped += 1;
+            continue;
+        };
+        for item in entries {
+            let Ok(item) = item else {
+                skipped += 1;
+                continue;
+            };
+            let name = item.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') {
+                continue;
+            }
+            let Ok(file_type) = item.file_type() else {
+                skipped += 1;
+                continue;
+            };
+            if file_type.is_symlink() {
+                continue;
+            }
+            let path = item.path();
+            if file_type.is_dir() {
+                pending.push(path);
+            } else if file_type.is_file() {
+                if let Some(kind) = file_kind(&path) {
+                    if visit(&path, &name, kind).is_break() {
+                        return skipped;
+                    }
+                }
+            }
+        }
+    }
+    skipped
 }
 
 fn ensure_in_workspace(state: &WorkspaceState, path: &str) -> Result<PathBuf, String> {
@@ -95,7 +161,7 @@ fn ensure_in_workspace(state: &WorkspaceState, path: &str) -> Result<PathBuf, St
     }
 }
 
-fn add_workspace(
+pub(crate) fn add_workspace(
     state: &WorkspaceState,
     path: &Path,
     handler: impl DebounceEventHandler,
@@ -148,6 +214,8 @@ fn register_workspace(
                         eprintln!("Could not emit workspace change: {err}");
                     }
                 }
+                crate::indexer::notify_changed(&emitter, events.iter().map(|event| event.path.clone()).collect());
+            }
             Err(err) => eprintln!("Workspace watcher error: {err}"),
         },
     )
