@@ -18,14 +18,16 @@ type PdfViewerProps = {
   dark: boolean;
   onPositionChange: (position: PdfPosition) => void;
   onOutlineChange: (outline: PdfOutlineSidebarState) => void;
+  /** Page to show, for example from a search result; each new `token` is one request. */
+  navigation: { page: number; term: string | null; token: number } | null;
 };
 
-export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange }: PdfViewerProps) {
+export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange, navigation }: PdfViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   const { doc, error } = usePdfDocument(tab.path);
   const outline = usePdfOutline(doc);
-  const { page, numPages, scale, ready, goToPage, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
+  const { page, numPages, scale, ready, goToPage, find, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
     doc,
     container,
     viewer,
@@ -34,6 +36,15 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
   });
   const [pageText, setPageText] = useState("1");
   const [bookmarkError, setBookmarkError] = useState("");
+  const handledNavigation = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!ready || !navigation || handledNavigation.current === navigation.token) return;
+    handledNavigation.current = navigation.token;
+    goToPage(navigation.page);
+    // The search starts at the page we just went to, so the highlighted match is on that page.
+    if (navigation.term) find(navigation.term);
+  }, [ready, navigation, goToPage, find]);
 
   const navigateBookmark = useCallback((item: PdfOutlineItem) => {
     setBookmarkError("");

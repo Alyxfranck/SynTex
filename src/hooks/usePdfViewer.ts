@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { EventBus, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
+import { EventBus, PDFFindController, PDFLinkService, PDFViewer } from "pdfjs-dist/web/pdf_viewer.mjs";
 import type { PdfPosition } from "@/core/types";
 
 const DEFAULT_SCALE = "1";
@@ -27,6 +27,7 @@ type Options = {
 export function usePdfViewer({ doc, container, viewer: viewerElement, initialPosition, onPositionChange }: Options) {
   const viewerRef = useRef<PDFViewer | null>(null);
   const linkServiceRef = useRef<PDFLinkService | null>(null);
+  const eventBusRef = useRef<EventBus | null>(null);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1);
   /** True once the saved position is restored and the page you land on is drawn. */
@@ -47,11 +48,13 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
 
     const eventBus = new EventBus();
     const linkService = new PDFLinkService({ eventBus });
+    const findController = new PDFFindController({ linkService, eventBus });
     const viewer = new PDFViewer({
       container: containerEl,
       viewer: viewerEl,
       eventBus,
       linkService,
+      findController,
       textLayerMode: 2,
       annotationMode: 2,
       annotationEditorMode: 0,
@@ -60,6 +63,7 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     linkService.setViewer(viewer);
     viewerRef.current = viewer;
     linkServiceRef.current = linkService;
+    eventBusRef.current = eventBus;
 
     // Nothing is reported until the saved position has been restored, so the
     // intermediate scroll positions during loading never overwrite it.
@@ -180,12 +184,27 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
       linkService.setDocument(null as never, null);
       viewerRef.current = null;
       linkServiceRef.current = null;
+      eventBusRef.current = null;
     };
   }, [doc, container, viewerElement]);
 
   const goToPage = useCallback((target: number) => {
     const viewer = viewerRef.current;
     if (viewer && target >= 1 && target <= viewer.pagesCount) viewer.currentPageNumber = target;
+  }, []);
+
+  /** Highlights `query` in the document and scrolls to its first match from the current page on. */
+  const find = useCallback((query: string) => {
+    eventBusRef.current?.dispatch("find", {
+      source: viewerRef.current,
+      type: "",
+      query,
+      caseSensitive: false,
+      entireWord: false,
+      highlightAll: true,
+      findPrevious: false,
+      matchDiacritics: false,
+    });
   }, []);
 
   const goToDestination = useCallback(async (destination: string | unknown[]) => {
@@ -199,5 +218,5 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     if (viewerRef.current) viewerRef.current.currentScaleValue = DEFAULT_SCALE;
   }, []);
 
-  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, goToDestination, zoomIn, zoomOut, resetZoom };
+  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, find, goToDestination, zoomIn, zoomOut, resetZoom };
 }

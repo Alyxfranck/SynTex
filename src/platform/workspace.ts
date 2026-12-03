@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { RecentWorkspace, WorkspaceChange, WorkspaceEntry, WorkspaceOpenResult } from "@/core/types";
+import type { RecentWorkspace, SearchIndexStatus, SearchOptions, WorkspaceChange, WorkspaceEntry, WorkspaceOpenResult, WorkspaceSearchResponse } from "@/core/types";
 
 export function requireDesktop(): void {
   if (!isTauri()) throw new Error("Open SynTex in the desktop app to use folders.");
@@ -41,6 +41,33 @@ export function openFile(): Promise<WorkspaceEntry | null> {
 export function listDirectory(path: string): Promise<WorkspaceEntry[]> {
   requireDesktop();
   return invoke<WorkspaceEntry[]>("list_dir", { path });
+}
+
+export function searchWorkspaces(query: string, options: SearchOptions): Promise<WorkspaceSearchResponse> {
+  requireDesktop();
+  return invoke<WorkspaceSearchResponse>("search_workspaces", { query, options });
+}
+
+/** Starts (or schedules) bringing the search index up to date for the open folders. */
+export function startSearchIndex(): Promise<SearchIndexStatus> {
+  requireDesktop();
+  return invoke<SearchIndexStatus>("start_search_index");
+}
+
+/** Reads this file before the others, for example because it was just opened. */
+export function prioritizeSearchIndex(path: string): Promise<void> {
+  requireDesktop();
+  return invoke<void>("prioritize_search_index", { path });
+}
+
+export function setPdfOcr(enabled: boolean): Promise<void> {
+  requireDesktop();
+  return invoke<void>("set_pdf_ocr", { enabled });
+}
+
+export function onSearchIndexStatus(callback: (status: SearchIndexStatus) => void): Promise<() => void> {
+  requireDesktop();
+  return listen<SearchIndexStatus>("search-index-status", (event) => callback(event.payload));
 }
 
 /** Removes one workspace and stops its watcher. */

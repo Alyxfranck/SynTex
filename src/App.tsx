@@ -12,6 +12,7 @@ import { MarkdownEditor } from "@/components/markdown/MarkdownEditor";
 import { PdfViewer } from "@/components/pdf/PdfViewer";
 import { WorkspaceChangesContext } from "@/hooks/useWorkspaceChanges";
 import { usePdfTheme } from "@/hooks/usePdfTheme";
+import { useSearchIndex } from "@/hooks/useSearchIndex";
 import type { MarkdownHandle } from "@/hooks/useMarkdownDocument";
 import type { PdfOutlineSidebarState } from "@/hooks/usePdfOutline";
 import { usePreventPageZoom } from "@/hooks/usePreventPageZoom";
@@ -22,6 +23,8 @@ import { normalizePath } from "@/lib/files";
 import type { PaneSide } from "@/lib/splitView";
 import { adjacentTabId } from "@/lib/tabs";
 import { saveNewNote } from "@/platform/workspace";
+import type { WorkspaceSearchFile, WorkspaceSearchHit } from "@/core/types";
+import { prioritizeSearchIndex } from "@/platform/workspace";
 import "./App.css";
 
 function App() {
@@ -34,6 +37,17 @@ function App() {
   const [closeError, setCloseError] = useState("");
   const [closingWindow, setClosingWindow] = useState(false);
   const [splitPosition, setSplitPosition] = useState(50);
+  const [searchNavigation, setSearchNavigation] = useState<{ path: string; line: number | null; page: number | null; term: string | null; token: number } | null>(null);
+  const [searchFocusToken, setSearchFocusToken] = useState(0);
+  const navigationToken = useRef(0);
+  const { status: searchIndex, version: searchIndexVersion, ocrEnabled, setOcrEnabled } = useSearchIndex(workspaces);
+  const activePath = activeTab?.path ?? null;
+
+  // A document that is open should be searchable first.
+  useEffect(() => {
+    if (!isTauri() || !activePath) return;
+    void prioritizeSearchIndex(activePath).catch((error: unknown) => console.error("Could not prioritize indexing:", error));
+  }, [activePath]);
   const paneStack = useRef<HTMLDivElement>(null);
   const markdownHandles = useRef(new Map<string, MarkdownHandle>());
   const documentFrames = useRef(new Map<string, HTMLDivElement>());
@@ -117,6 +131,22 @@ function App() {
     if (file) await openTab(file);
   }
 
+  function openSearchResult(file: WorkspaceSearchFile, hit: WorkspaceSearchHit | null) {
+    const existing = tabs.find((tab) => tab.path && normalizePath(tab.path) === normalizePath(file.path));
+    const path = existing?.path ?? file.path;
+    setSearchNavigation(
+      hit && (hit.line !== null || hit.page !== null)
+        ? { path, line: hit.line, page: hit.page, term: hit.matched, token: ++navigationToken.current }
+        : null,
+    );
+    void openTab({ name: file.name, path, kind: file.kind, isDirectory: false });
+  }
+
+  function focusSearch() {
+    setSidebarOpen(true);
+    setSearchFocusToken((token) => token + 1);
+  }
+
   function currentWorkspaceDirectory() {
     const activePath = activeTab?.path;
     if (activePath) {
@@ -159,6 +189,7 @@ function App() {
 
   useShortcuts([
     { key: "b", action: toggleSidebar },
+    { key: "f", shift: true, action: focusSearch },
     { key: "h", action: goHome },
     { key: "d", action: togglePdfTheme },
     { key: "o", action: () => void openFile() },
@@ -195,6 +226,16 @@ function App() {
             outline={activeTab?.kind === "pdf" && outline?.tabId === activeTab.id ? outline : null}
             onSelectFile={(file) => void openTab(file)}
             onRemoveWorkspace={(workspace) => void removeWorkspace(workspace)}
+            tabs={tabs}
+            activeId={activeTab?.id ?? null}
+            onActivateTab={activate}
+            onCloseTab={(id) => void requestCloseTab(id)}
+            onSearchResult={openSearchResult}
+            searchIndex={searchIndex}
+            searchIndexVersion={searchIndexVersion}
+            ocrEnabled={ocrEnabled}
+            onOcrChange={setOcrEnabled}
+            searchFocusToken={searchFocusToken}
           />
         }
       >
@@ -227,6 +268,7 @@ function App() {
                     dark={pdfTheme === "dark"}
                     onPositionChange={(position) => updatePdfPosition(tab.id, position)}
                     onOutlineChange={setOutline}
+                    navigation={searchNavigation?.path === tab.path && searchNavigation.page !== null ? { page: searchNavigation.page, term: searchNavigation.term, token: searchNavigation.token } : null}
                   />
                 ) : (
                   <MarkdownEditor
@@ -238,6 +280,7 @@ function App() {
                     onSaved={(text) => markMarkdownSaved(tab.id, text)}
                     register={registerMarkdown}
                     onSaveDraft={saveDraft}
+                    navigation={searchNavigation?.path === tab.path && searchNavigation.line !== null ? { line: searchNavigation.line, token: searchNavigation.token } : null}
                   />
                 )}
               </div>

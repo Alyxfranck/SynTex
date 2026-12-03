@@ -16,6 +16,7 @@ type Props = {
   onSaved: (text: string) => void;
   register: (id: string, handle: MarkdownHandle | null) => void;
   onSaveDraft: (id: string, content: string, initialDirectory: string | null) => Promise<boolean>;
+  navigation: { line: number; token: number } | null;
 };
 
 type FileProps = Omit<Props, "tab"> & { tab: MarkdownTab & { path: string } };
@@ -46,10 +47,25 @@ export function MarkdownEditor(props: Props) {
   return <DraftMarkdownEditor {...props} />;
 }
 
-function FileMarkdownEditor({ tab, active, closing, onLoad, onChange, onSaved, register }: FileProps) {
+function FileMarkdownEditor({ tab, active, closing, onLoad, onChange, onSaved, register, navigation }: FileProps) {
   const { document, status, message, edit, flush, retry, reload, overwrite } = useMarkdownDocument(tab.path, onLoad, onChange, onSaved);
   const [preview, setPreview] = useState(false);
   const editor = useRef<EditorView | null>(null);
+  const lastNavigation = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!active || !document || !navigation || lastNavigation.current === navigation.token) return;
+    if (preview) {
+      setPreview(false);
+      return;
+    }
+    const view = editor.current;
+    if (!view) return;
+    const line = view.state.doc.line(Math.min(navigation.line, view.state.doc.lines));
+    view.dispatch({ selection: { anchor: line.from }, scrollIntoView: true });
+    view.focus();
+    lastNavigation.current = navigation.token;
+  }, [active, document, navigation, preview]);
 
   useEffect(() => {
     register(tab.id, { flush, save: flush });
