@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "fetch:pdfium": "node scripts/fetch-pdfium.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
