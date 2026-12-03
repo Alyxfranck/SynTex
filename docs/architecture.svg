@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 544" width="900" height="544" role="img" aria-label="SynTex Architecture: Vite app containing the TypeScript and React frontend connected via Tauri IPC to the Rust desktop backend">
+  <defs>
+    <style>
+      .title { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 16px; font-weight: 600; fill: #f5f5f5; letter-spacing: -0.01em; }
+      .section-label { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: #d4d4d8; }
+      .section-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; fill: #71717a; }
+      .card-title { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13.5px; font-weight: 600; fill: #f5f5f5; }
+      .card-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.8px; fill: #71717a; }
+      .card-desc { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11.2px; fill: #a1a1aa; }
+      .legend-text { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 500; fill: #a1a1aa; }
+      .ipc-text { font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 11px; font-weight: 500; fill: #e4e4e7; }
+    </style>
+
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#71717a" />
+    </marker>
+
+    <!-- Vite icon (16x16) -->
+    <symbol id="icon-vite" viewBox="0 0 20 20">
+      <path d="M18.2 3.8L10.4 17.7a.5.5 0 0 1-.88 0L1.8 3.8a.5.5 0 0 1 .53-.73l7.67 1.37 7.67-1.37a.5.5 0 0 1 .53.73z" fill="#646cff" />
+      <path d="M13.8 2.2L8.4 3.3a.3.3 0 0 0-.24.28l-.33 5.58a.3.3 0 0 0 .37.31l1.52-.35a.3.3 0 0 1 .36.36l-.45 2.21a.3.3 0 0 0 .38.35l.94-.28a.3.3 0 0 1 .38.35l-.72 3.47c-.04.22.25.34.37.15l4.4-6.98a.3.3 0 0 0-.31-.45l-1.56.3a.3.3 0 0 1-.34-.38l1.02-5.54a.3.3 0 0 0-.39-.34z" fill="#ffca28" />
+    </symbol>
+
+    <!-- TypeScript icon (16x16) -->
+    <symbol id="icon-ts" viewBox="0 0 16 16">
+      <rect width="16" height="16" rx="2.5" fill="#3178c6" />
+      <text x="14.3" y="13.4" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="8.6" font-weight="800" fill="#ffffff" letter-spacing="-0.4">TS</text>
+    </symbol>
+
+    <!-- Rust icon (16x16) -->
+    <symbol id="icon-rust" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6.6" fill="none" stroke="#ce7e4f" stroke-width="1.6" stroke-dasharray="1.73 1.73" />
+      <circle cx="8" cy="8" r="5.3" fill="#181818" stroke="#ce7e4f" stroke-width="1.5" />
+      <text x="8" y="10.9" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="8.3" font-weight="700" fill="#f5f5f5">R</text>
+    </symbol>
+
+    <!-- Tailwind CSS icon (16x16) -->
+    <symbol id="icon-tw" viewBox="0 0 16 16">
+      <path d="M8 3.5c-2 0-3.25 1-3.75 3 .75-1 1.625-1.375 2.625-1.125.57.143.978.557 1.43 1.015C9.04 7.136 9.89 8 11.75 8c2 0 3.25-1 3.75-3-.75 1-1.625 1.375-2.625 1.125-.57-.143-.978-.557-1.43-1.015C10.71 4.364 9.86 3.5 8 3.5zM4.25 8c-2 0-3.25 1-3.75 3 .75-1 1.625-1.375 2.625-1.125.57.143.978.557 1.43 1.015C5.29 11.636 6.14 12.5 8 12.5c2 0 3.25-1 3.75-3-.75 1-1.625 1.375-2.625 1.125-.57-.143-.978-.557-1.43-1.015C6.96 8.864 6.11 8 4.25 8z" fill="#94a3b8" />
+    </symbol>
+  </defs>
+
+  <!-- Outer background -->
+  <rect x="0.5" y="0.5" width="899" height="543" rx="12" fill="#0a0a0a" stroke="#222222" stroke-width="1" />
+
+  <!-- Header & Legend -->
+  <text x="36" y="40" class="title">SynTex Architecture</text>
+
+  <g transform="translate(454, 23)">
+    <rect x="0" y="0" width="68" height="26" rx="6" fill="#141414" stroke="#262626" stroke-width="1" />
+    <use href="#icon-vite" x="8" y="6" width="14" height="14" />
+    <text x="28" y="17" class="legend-text">Vite</text>
+
+    <rect x="76" y="0" width="138" height="26" rx="6" fill="#141414" stroke="#262626" stroke-width="1" />
+    <use href="#icon-ts" x="84" y="6" width="14" height="14" />
+    <text x="104" y="17" class="legend-text">TypeScript / React</text>
+
+    <rect x="222" y="0" width="106" height="26" rx="6" fill="#141414" stroke="#262626" stroke-width="1" />
+    <use href="#icon-tw" x="230" y="6" width="14" height="14" />
+    <text x="250" y="17" class="legend-text">Tailwind CSS</text>
+
+    <rect x="336" y="0" width="74" height="26" rx="6" fill="#141414" stroke="#262626" stroke-width="1" />
+    <use href="#icon-rust" x="344" y="6" width="14" height="14" />
+    <text x="364" y="17" class="legend-text">Rust</text>
+  </g>
+
+  <!-- VITE APP WRAPPER -->
+  <rect x="36" y="66" width="828" height="450" rx="12" fill="#0e0e0e" stroke="#2a2a2a" stroke-width="1" />
+  <use href="#icon-vite" x="54" y="79" width="15" height="15" />
+  <text x="76" y="90" class="section-label">VITE APP</text>
+  <text x="148" y="90" class="section-path">vite.config.ts · index.html</text>
+
+  <!-- FRONTEND CONTAINER -->
+  <rect x="52" y="106" width="796" height="164" rx="10" fill="#121212" stroke="#242424" stroke-width="1" />
+  <use href="#icon-ts" x="74" y="118" width="14" height="14" />
+  <text x="96" y="129" class="section-label">FRONTEND</text>
+  <text x="174" y="129" class="section-path">TypeScript, React, CSS · src/</text>
+
+  <!-- Frontend Card 1: UI -->
+  <g transform="translate(74, 145)">
+    <rect x="0" y="0" width="228" height="108" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-ts" x="14" y="14" width="18" height="18" />
+    <use href="#icon-tw" x="38" y="14" width="18" height="18" />
+    <text x="14" y="54" class="card-title">UI &amp; Views</text>
+    <text x="14" y="72" class="card-path">src/components/ · App.css</text>
+    <text x="14" y="93" class="card-desc">PDF.js, CodeMirror 6, KaTeX, tabs</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="306" y1="199" x2="332" y2="199" stroke="#52525b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <!-- Frontend Card 2: Logic -->
+  <g transform="translate(336, 145)">
+    <rect x="0" y="0" width="228" height="108" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-ts" x="14" y="14" width="18" height="18" />
+    <text x="14" y="54" class="card-title">Hooks, Helpers &amp; Types</text>
+    <text x="14" y="72" class="card-path">src/hooks/ · lib/ · core/</text>
+    <text x="14" y="93" class="card-desc">App state, shortcuts, split view</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="568" y1="199" x2="594" y2="199" stroke="#52525b" stroke-width="1.5" marker-end="url(#arrow)" />
+
+  <!-- Frontend Card 3: Bridge -->
+  <g transform="translate(598, 145)">
+    <rect x="0" y="0" width="228" height="108" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-ts" x="14" y="14" width="18" height="18" />
+    <text x="14" y="54" class="card-title">Tauri Bridge</text>
+    <text x="14" y="72" class="card-path">src/platform/</text>
+    <text x="14" y="93" class="card-desc">Typed commands &amp; event listeners</text>
+  </g>
+
+  <!-- IPC CONNECTOR -->
+  <line x1="450" y1="276" x2="450" y2="322" stroke="#52525b" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)" />
+  <rect x="348" y="286" width="204" height="26" rx="6" fill="#181818" stroke="#333333" stroke-width="1" />
+  <text x="450" y="303" text-anchor="middle" class="ipc-text">Tauri IPC · Commands &amp; Events</text>
+
+  <!-- BACKEND CONTAINER -->
+  <rect x="52" y="328" width="796" height="172" rx="10" fill="#121212" stroke="#242424" stroke-width="1" />
+  <use href="#icon-rust" x="74" y="340" width="15" height="15" />
+  <text x="96" y="351" class="section-label">DESKTOP BACKEND</text>
+  <text x="230" y="351" class="section-path">Rust &amp; Tauri · src-tauri/src/</text>
+
+  <!-- Backend Card 1: Entry -->
+  <g transform="translate(74, 368)">
+    <rect x="0" y="0" width="176" height="114" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-rust" x="12" y="13" width="19" height="19" />
+    <text x="12" y="52" class="card-title">App Entry</text>
+    <text x="12" y="70" class="card-path">main.rs · lib.rs</text>
+    <text x="12" y="90" class="card-desc">Starts Tauri &amp; registers</text>
+    <text x="12" y="105" class="card-desc">all backend commands</text>
+  </g>
+
+  <!-- Backend Card 2: Workspaces -->
+  <g transform="translate(266, 368)">
+    <rect x="0" y="0" width="176" height="114" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-rust" x="12" y="13" width="19" height="19" />
+    <text x="12" y="52" class="card-title">Workspaces</text>
+    <text x="12" y="70" class="card-path">workspace.rs</text>
+    <text x="12" y="90" class="card-desc">Native folder dialogs</text>
+    <text x="12" y="105" class="card-desc">&amp; live file watcher</text>
+  </g>
+
+  <!-- Backend Card 3: Notes -->
+  <g transform="translate(458, 368)">
+    <rect x="0" y="0" width="176" height="114" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-rust" x="12" y="13" width="19" height="19" />
+    <text x="12" y="52" class="card-title">Notes &amp; Images</text>
+    <text x="12" y="70" class="card-path">notes.rs</text>
+    <text x="12" y="90" class="card-desc">Read/save Markdown</text>
+    <text x="12" y="105" class="card-desc">&amp; local image files</text>
+  </g>
+
+  <!-- Backend Card 4: State -->
+  <g transform="translate(650, 368)">
+    <rect x="0" y="0" width="176" height="114" rx="8" fill="#171717" stroke="#2a2a2a" stroke-width="1" />
+    <use href="#icon-rust" x="12" y="13" width="19" height="19" />
+    <text x="12" y="52" class="card-title">Saved State</text>
+    <text x="12" y="70" class="card-path">state.rs</text>
+    <text x="12" y="90" class="card-desc">Reading positions &amp;</text>
+    <text x="12" y="105" class="card-desc">recent workspaces</text>
+  </g>
+</svg>

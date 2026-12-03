@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" role="img" aria-label="Rust">
+  <circle cx="10" cy="10" r="8.2" fill="none" stroke="#ce7e4f" stroke-width="2" stroke-dasharray="2.15 2.15"/>
+  <circle cx="10" cy="10" r="6.6" fill="#181818" stroke="#ce7e4f" stroke-width="1.8"/>
+  <text x="10" y="13.6" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="10.4" font-weight="700" fill="#f5f5f5">R</text>
+</svg>

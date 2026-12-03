@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" role="img" aria-label="React">
+  <g fill="none" stroke="#61dafb" stroke-width="1.2">
+    <ellipse cx="10" cy="10" rx="8.2" ry="3.2"/>
+    <ellipse cx="10" cy="10" rx="8.2" ry="3.2" transform="rotate(60 10 10)"/>
+    <ellipse cx="10" cy="10" rx="8.2" ry="3.2" transform="rotate(120 10 10)"/>
+  </g>
+  <circle cx="10" cy="10" r="1.6" fill="#61dafb"/>
+</svg>
