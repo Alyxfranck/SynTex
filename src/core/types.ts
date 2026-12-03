@@ -21,6 +21,15 @@ export type Workspace = {
   name: string;
 };
 
+export type RecentWorkspace = Workspace & {
+  lastOpenedAt: number;
+};
+
+export type WorkspaceOpenResult = {
+  workspace: Workspace;
+  recentError: string | null;
+};
+
 /** Emitted by the native watcher: folders whose contents changed. */
 export type WorkspaceChange = {
   dirs: string[];
@@ -125,7 +134,7 @@ export const PERSISTED_STATE_VERSION = 1;
 export type PersistedState = {
   version: typeof PERSISTED_STATE_VERSION;
   pdfTheme: PdfTheme;
-  recentWorkspaces: Workspace[];
+  recentWorkspaces: RecentWorkspace[];
   readingPositions: Record<string, PdfPosition>;
 };
 

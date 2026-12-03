@@ -1,15 +1,32 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Workspace, WorkspaceChange, WorkspaceEntry } from "@/core/types";
+import type { RecentWorkspace, WorkspaceChange, WorkspaceEntry, WorkspaceOpenResult } from "@/core/types";
 
 export function requireDesktop(): void {
   if (!isTauri()) throw new Error("Open SynTex in the desktop app to use folders.");
 }
 
 /** Shows the native folder picker. Resolves to null when cancelled. */
-export function openWorkspace(): Promise<Workspace | null> {
+export function openWorkspace(): Promise<WorkspaceOpenResult | null> {
   requireDesktop();
-  return invoke<Workspace | null>("open_workspace");
+  return invoke<WorkspaceOpenResult | null>("open_workspace");
+}
+
+export function openRecentWorkspace(id: string): Promise<WorkspaceOpenResult> {
+  requireDesktop();
+  return invoke<WorkspaceOpenResult>("open_recent_workspace", { id });
+}
+
+export function listRecentWorkspaces(): Promise<RecentWorkspace[]> {
+  requireDesktop();
+  return invoke<RecentWorkspace[]>("get_recent_workspaces");
+}
+
+export function removeRecentWorkspace(id: string): Promise<void> {
+  requireDesktop();
+  return invoke<void>("remove_recent_workspace", { id });
+}
+
 }
 
 /** Shows the native file picker. Resolves to null when cancelled. */

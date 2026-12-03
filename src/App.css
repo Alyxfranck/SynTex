@@ -253,11 +253,25 @@ button { font: inherit; }
 .pdf-dark .pdfViewer .textLayer .highlight.selected { background-color: rgba(255, 255, 255, .4); }
 
 /* ---------- Home and empty states ---------- */
-.home { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-.home-action { display: flex; align-items: center; gap: 10px; width: 260px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); color: var(--text-1); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--transition), border-color var(--transition); }
+.home { display: flex; flex: 0 1 400px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: min(100%, 400px); max-height: 100%; margin: auto; box-sizing: border-box; overflow-y: auto; padding: 24px; }
+.home-action { display: flex; align-items: center; gap: 10px; width: 260px; max-width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); color: var(--text-1); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; transition: background var(--transition), border-color var(--transition); }
 .home-action:hover { background: var(--bg-3); border-color: var(--line-hover); }
 .home-action span { flex: 1; }
 .home-action kbd { color: var(--text-3); font: inherit; font-size: 10px; font-weight: 400; }
+.home-error { width: 100%; margin: 4px 0 0; color: var(--text-1); font-size: 12px; text-align: left; }
+.home-recent { display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 20px; }
+.home-recent h2 { margin: 0; color: var(--text-3); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.home-recent-list { display: flex; flex-direction: column; gap: 4px; }
+.home-recent-item { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--bg-1); }
+.home-recent-open { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border: 0; border-radius: 6px 0 0 6px; background: transparent; color: var(--text-2); text-align: left; cursor: pointer; }
+.home-recent-open:hover:not(:disabled) { color: var(--text-1); }
+.home-recent-open > span { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.home-recent-open strong, .home-recent-open small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-recent-open strong { color: var(--text-1); font-size: 12px; font-weight: 500; }
+.home-recent-open small { color: var(--text-3); font-size: 10px; }
+.home-recent-open:disabled, .home-recent-remove:disabled { opacity: .5; cursor: default; }
+.home-recent-remove { display: grid; flex: 0 0 32px; place-items: center; align-self: stretch; border: 0; border-radius: 0 6px 6px 0; background: transparent; color: var(--text-3); cursor: pointer; }
+.home-recent-remove:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-1); }
 .empty-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-3); font-size: 14px; }
 .empty-state p { margin: 0; }
 .empty-state span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-3); font-size: 11px; }

@@ -25,7 +25,7 @@ import "./App.css";
 function App() {
   usePreventPageZoom();
   const { pdfTheme, togglePdfTheme } = usePdfTheme();
-  const { workspaces, error, changes, busy, chooseWorkspace, chooseFile, removeWorkspace } = useWorkspace();
+  const { workspaces, recentWorkspaces, error, changes, busy, chooseWorkspace, openRecent, removeRecent, chooseFile, removeWorkspace } = useWorkspace();
   const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
@@ -104,6 +104,10 @@ function App() {
 
   async function openWorkspace() {
     if (await chooseWorkspace()) setSidebarOpen(true);
+  }
+
+  async function reopenWorkspace(id: string) {
+    if (await openRecent(id)) setSidebarOpen(true);
   }
 
   async function openFile() {
@@ -226,7 +230,17 @@ function App() {
                     <span>Select a tab or open a file</span>
                     <button onClick={() => void openFile()}>Open File</button>
                   </div>
-                ) : <EmptyState onOpenFile={openFile} onOpenFolder={openWorkspace} />}
+                ) : (
+                  <EmptyState
+                    onOpenFile={openFile}
+                    onOpenFolder={openWorkspace}
+                    recentWorkspaces={recentWorkspaces}
+                    busy={busy}
+                    error={error || closeError}
+                    onOpenRecent={(workspace) => void reopenWorkspace(workspace.id)}
+                    onRemoveRecent={(workspace) => void removeRecent(workspace)}
+                  />
+                )}
               </div>
             ),
           )}

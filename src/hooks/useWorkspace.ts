@@ -1,15 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { errorMessage, normalizePath } from "@/lib/files";
-import { closeWorkspace, onWorkspaceChanged, openFile, openWorkspace } from "@/platform/workspace";
+import {
+  closeWorkspace,
+  listRecentWorkspaces,
+  onWorkspaceChanged,
+  openFile,
+  openRecentWorkspace as reopenWorkspace,
+  openWorkspace,
+  removeRecentWorkspace as forgetRecentWorkspace,
+} from "@/platform/workspace";
 import type { WorkspaceChanges } from "@/hooks/useWorkspaceChanges";
-import type { Workspace, WorkspaceEntry } from "@/core/types";
+import type { RecentWorkspace, Workspace, WorkspaceEntry, WorkspaceOpenResult } from "@/core/types";
 
 const NO_CHANGES: WorkspaceChanges = { versions: new Map() };
+const MAX_RECENT_WORKSPACES = 8;
 
 /** Owns the open workspace roots and their change notifications. */
 export function useWorkspace() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [recentWorkspaces, setRecentWorkspaces] = useState<RecentWorkspace[]>([]);
   const [error, setError] = useState("");
   const [changes, setChanges] = useState<WorkspaceChanges>(NO_CHANGES);
   const operationInProgress = useRef(false);
@@ -27,18 +37,56 @@ export function useWorkspace() {
     setBusy(false);
   }
 
+  function acceptWorkspace(result: WorkspaceOpenResult) {
+    const { workspace, recentError } = result;
+    setWorkspaces((current) => current.some((item) => item.id === workspace.id) ? current : [...current, workspace]);
+    if (recentError) {
+      setError(`Could not save recent folder: ${recentError}`);
+      return;
+    }
+    setRecentWorkspaces((current) => [
+      { ...workspace, lastOpenedAt: Date.now() },
+      ...current.filter((item) => item.id !== workspace.id),
+    ].slice(0, MAX_RECENT_WORKSPACES));
+  }
+
   const chooseWorkspace = useCallback(async (): Promise<boolean> => {
     if (!beginOperation()) return false;
     setError("");
     try {
       const picked = await openWorkspace();
-      if (picked) {
-        setWorkspaces((current) => current.some((workspace) => workspace.id === picked.id) ? current : [...current, picked]);
-      }
+      if (picked) acceptWorkspace(picked);
       return picked !== null;
     } catch (err) {
       setError(`Could not open folder: ${errorMessage(err)}`);
       return false;
+    } finally {
+      endOperation();
+    }
+  }, []);
+
+  const openRecent = useCallback(async (id: string): Promise<boolean> => {
+    if (!beginOperation()) return false;
+    setError("");
+    try {
+      acceptWorkspace(await reopenWorkspace(id));
+      return true;
+    } catch (err) {
+      setError(`Could not reopen folder: ${errorMessage(err)}`);
+      return false;
+    } finally {
+      endOperation();
+    }
+  }, []);
+
+  const removeRecent = useCallback(async (workspace: RecentWorkspace) => {
+    if (!beginOperation()) return;
+    setError("");
+    try {
+      await forgetRecentWorkspace(workspace.id);
+      setRecentWorkspaces((current) => current.filter((item) => item.id !== workspace.id));
+    } catch (err) {
+      setError(`Could not remove recent folder: ${errorMessage(err)}`);
     } finally {
       endOperation();
     }
@@ -73,6 +121,11 @@ export function useWorkspace() {
   useEffect(() => {
     if (!isTauri()) return;
     let active = true;
+    void listRecentWorkspaces().then((items) => {
+      if (active) setRecentWorkspaces(items);
+    }).catch((err: unknown) => {
+      if (active) setError(`Could not load recent folders: ${errorMessage(err)}`);
+    });
     let unlisten: (() => void) | undefined;
     void onWorkspaceChanged((change) => {
       if (!active) return;
@@ -96,5 +149,16 @@ export function useWorkspace() {
     };
   }, []);
 
-  return { workspaces, error, changes, busy, chooseWorkspace, chooseFile, removeWorkspace };
+  return {
+    workspaces,
+    recentWorkspaces,
+    error,
+    changes,
+    busy,
+    chooseWorkspace,
+    openRecent,
+    removeRecent,
+    chooseFile,
+    removeWorkspace,
+  };
 }
