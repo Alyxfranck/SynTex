@@ -8,6 +8,7 @@ use tauri::{AppHandle, Manager, State};
 
 const STATE_VERSION: u32 = 1;
 const MAX_READING_POSITIONS: usize = 500;
+const MAX_RECENT_WORKSPACES: usize = 8;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -16,6 +17,16 @@ pub struct ReadingPosition {
     zoom: f64,
     offset: f64,
     saved_at: u64,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentWorkspace {
+    pub id: String,
+    pub path: String,
+    pub name: String,
+    #[serde(default)]
+    pub last_opened_at: u64,
 }
 
 /// Everything persisted between sessions. Fields this version doesn't know
@@ -27,6 +38,8 @@ struct AppState {
     version: u32,
     #[serde(default)]
     reading_positions: BTreeMap<String, ReadingPosition>,
+    #[serde(default)]
+    recent_workspaces: Vec<RecentWorkspace>,
     #[serde(flatten)]
     other: Map<String, Value>,
 }
@@ -72,11 +85,88 @@ fn prune_positions(state: &mut AppState) {
     }
 }
 
+fn prune_recent_workspaces(state: &mut AppState) {
+    state.recent_workspaces.truncate(MAX_RECENT_WORKSPACES);
+}
+
 fn state_path(app: &AppHandle) -> Result<PathBuf, String> {
     app.path()
         .app_data_dir()
         .map(|dir| dir.join("state.json"))
         .map_err(|err| err.to_string())
+}
+
+pub fn find_recent_workspace(
+    app: &AppHandle,
+    store: &StateStore,
+    id: &str,
+) -> Result<Option<RecentWorkspace>, String> {
+    let path = state_path(app)?;
+    let mut guard = store.state.lock().map_err(|err| err.to_string())?;
+    let state = guard.get_or_insert_with(|| load_state(&path));
+    Ok(state
+        .recent_workspaces
+        .iter()
+        .find(|workspace| workspace.id == id)
+        .cloned())
+}
+
+pub fn remember_workspace(
+    app: &AppHandle,
+    store: &StateStore,
+    id: String,
+    path: String,
+    name: String,
+) -> Result<(), String> {
+    let path_to_state = state_path(app)?;
+    let mut guard = store.state.lock().map_err(|err| err.to_string())?;
+    let state = guard.get_or_insert_with(|| load_state(&path_to_state));
+    state.version = STATE_VERSION;
+    state
+        .recent_workspaces
+        .retain(|workspace| workspace.id != id);
+    state.recent_workspaces.insert(
+        0,
+        RecentWorkspace {
+            id,
+            path,
+            name,
+            last_opened_at: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_err(|err| err.to_string())?
+                .as_millis()
+                .try_into()
+                .map_err(|err: std::num::TryFromIntError| err.to_string())?,
+        },
+    );
+    prune_recent_workspaces(state);
+    save_state(&path_to_state, state)
+}
+
+#[tauri::command]
+pub async fn get_recent_workspaces(
+    app: AppHandle,
+    store: State<'_, StateStore>,
+) -> Result<Vec<RecentWorkspace>, String> {
+    let path = state_path(&app)?;
+    let mut guard = store.state.lock().map_err(|err| err.to_string())?;
+    let state = guard.get_or_insert_with(|| load_state(&path));
+    Ok(state.recent_workspaces.clone())
+}
+
+#[tauri::command]
+pub async fn remove_recent_workspace(
+    app: AppHandle,
+    store: State<'_, StateStore>,
+    id: String,
+) -> Result<(), String> {
+    let path = state_path(&app)?;
+    let mut guard = store.state.lock().map_err(|err| err.to_string())?;
+    let state = guard.get_or_insert_with(|| load_state(&path));
+    state
+        .recent_workspaces
+        .retain(|workspace| workspace.id != id);
+    save_state(&path, state)
 }
 
 #[tauri::command]
@@ -160,5 +250,34 @@ mod tests {
         assert_eq!(state.reading_positions.len(), MAX_READING_POSITIONS);
         assert!(!state.reading_positions.contains_key("f0"));
         assert!(state.reading_positions.contains_key("f502"));
+    }
+
+    #[test]
+    fn recent_workspaces_are_limited_and_persisted() {
+        let mut state = AppState::default();
+        for i in 0..(MAX_RECENT_WORKSPACES + 2) {
+            state.recent_workspaces.push(RecentWorkspace {
+                id: format!("id-{i}"),
+                path: format!("path-{i}"),
+                name: format!("workspace-{i}"),
+                last_opened_at: i as u64,
+            });
+        }
+        prune_recent_workspaces(&mut state);
+
+        assert_eq!(state.recent_workspaces.len(), MAX_RECENT_WORKSPACES);
+        assert_eq!(state.recent_workspaces[0].id, "id-0");
+        let serialized = serde_json::to_string(&state).unwrap();
+        let reloaded: AppState = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(reloaded.recent_workspaces, state.recent_workspaces);
+    }
+
+    #[test]
+    fn older_recent_workspace_entries_load_without_timestamps() {
+        let state: AppState = serde_json::from_str(
+            r#"{"recentWorkspaces":[{"id":"id","path":"path","name":"workspace"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(state.recent_workspaces[0].last_opened_at, 0);
     }
 }

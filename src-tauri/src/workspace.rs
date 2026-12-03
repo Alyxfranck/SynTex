@@ -1,3 +1,4 @@
+use crate::state;
 use notify_debouncer_mini::{
     DebounceEventHandler, DebounceEventResult, DebouncedEvent, Debouncer, new_debouncer,
     notify::{RecommendedWatcher, RecursiveMode},
@@ -47,9 +48,16 @@ impl Drop for DialogGuard<'_> {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Workspace {
-    id: String,
-    path: String,
-    name: String,
+    pub(crate) id: String,
+    pub(crate) path: String,
+    pub(crate) name: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceOpenResult {
+    workspace: Workspace,
+    recent_error: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -118,12 +126,60 @@ fn remove_workspace(state: &WorkspaceState, id: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn register_workspace(
+    app: &AppHandle,
+    state: &WorkspaceState,
+    path: &Path,
+) -> Result<Workspace, String> {
+    app.fs_scope()
+        .allow_directory(path, true)
+        .map_err(|err| err.to_string())?;
+
+    let emitter = app.clone();
+    add_workspace(
+        state,
+        path,
+        move |result: DebounceEventResult| match result {
+            Ok(events) => {
+                let dirs = changed_dirs(&events);
+                if !dirs.is_empty() {
+                    if let Err(err) = emitter.emit("workspace-changed", WorkspaceChange { dirs }) {
+                        eprintln!("Could not emit workspace change: {err}");
+                    }
+                }
+            Err(err) => eprintln!("Workspace watcher error: {err}"),
+        },
+    )
+}
+
+fn open_and_remember_workspace(
+    app: &AppHandle,
+    workspace_state: &WorkspaceState,
+    state_store: &state::StateStore,
+    path: &Path,
+) -> Result<WorkspaceOpenResult, String> {
+    let workspace = register_workspace(app, workspace_state, path)?;
+    let recent_error = state::remember_workspace(
+        app,
+        state_store,
+        workspace.id.clone(),
+        workspace.path.clone(),
+        workspace.name.clone(),
+    )
+    .err();
+    Ok(WorkspaceOpenResult {
+        workspace,
+        recent_error,
+    })
+}
+
 #[tauri::command]
 pub async fn open_workspace(
     app: AppHandle,
     window: WebviewWindow,
     state: State<'_, WorkspaceState>,
-) -> Result<Option<Workspace>, String> {
+    store: State<'_, state::StateStore>,
+) -> Result<Option<WorkspaceOpenResult>, String> {
     let Some(_guard) = DialogGuard::acquire(&state.dialog_open) else {
         return Ok(None);
     };
@@ -133,26 +189,26 @@ pub async fn open_workspace(
         return Ok(None);
     };
     let path = picked.path().to_path_buf();
+    Ok(Some(open_and_remember_workspace(
+        &app, &state, &store, &path,
+    )?))
+}
 
-    app.fs_scope()
-        .allow_directory(&path, true)
-        .map_err(|err| err.to_string())?;
-
-    let emitter = app.clone();
-    let workspace = add_workspace(&state, &path, move |result: DebounceEventResult| {
-        match result {
-            Ok(events) => {
-                let dirs = changed_dirs(&events);
-                if !dirs.is_empty() {
-                    if let Err(err) = emitter.emit("workspace-changed", WorkspaceChange { dirs }) {
-                        eprintln!("Could not emit workspace change: {err}");
-                    }
-                }
-            }
-            Err(err) => eprintln!("Workspace watcher error: {err}"),
-        }
-    })?;
-    Ok(Some(workspace))
+#[tauri::command]
+pub async fn open_recent_workspace(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    store: State<'_, state::StateStore>,
+    id: String,
+) -> Result<WorkspaceOpenResult, String> {
+    let recent = state::find_recent_workspace(&app, &store, &id)?
+        .ok_or_else(|| "This folder is no longer in recent workspaces.".to_string())?;
+    let path =
+        fs::canonicalize(&recent.path).map_err(|err| format!("Could not reopen folder: {err}"))?;
+    if path.to_string_lossy() != recent.id {
+        return Err("The folder path no longer matches its saved workspace.".to_string());
+    }
+    open_and_remember_workspace(&app, &state, &store, &path)
 }
 
 #[tauri::command]
