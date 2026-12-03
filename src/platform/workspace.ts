@@ -27,6 +27,9 @@ export function removeRecentWorkspace(id: string): Promise<void> {
   return invoke<void>("remove_recent_workspace", { id });
 }
 
+export function saveNewNote(initialDirectory: string | null, content: string): Promise<WorkspaceEntry | null> {
+  requireDesktop();
+  return invoke<WorkspaceEntry | null>("save_new_note", { initialDirectory, content });
 }
 
 /** Shows the native file picker. Resolves to null when cancelled. */

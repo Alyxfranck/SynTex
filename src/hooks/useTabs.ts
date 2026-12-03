@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { createTab } from "@/lib/tabs";
+import { createMarkdownDraftTab, createTab } from "@/lib/tabs";
 import { closeInSplit, initialSplitView, selectTab, switchInSplit, toggleSplit, type PaneSide } from "@/lib/splitView";
 import { loadReadingPosition, saveReadingPosition } from "@/platform/state";
 import type { PdfPosition, Tab, TabId, WorkspaceEntry } from "@/core/types";
@@ -16,8 +16,9 @@ export function useTabs() {
   }, []);
 
   const openFile = useCallback(async (entry: WorkspaceEntry) => {
-    if (latest.current.tabs.some((tab) => tab.id === entry.path)) {
-      activate(entry.path);
+    const existing = latest.current.tabs.find((tab) => tab.path === entry.path);
+    if (existing) {
+      activate(existing.id);
       return;
     }
     // Show the tab right away; the saved position loads while the PDF itself is being read.
@@ -33,6 +34,21 @@ export function useTabs() {
       ),
     );
   }, [activate]);
+
+  const newMarkdownTab = useCallback((defaultSaveDirectory: string | null) => {
+    const tab = createMarkdownDraftTab(defaultSaveDirectory);
+    setTabs((current) => [...current, tab]);
+    activate(tab.id);
+    return tab.id;
+  }, [activate]);
+
+  const saveMarkdownDraft = useCallback((id: TabId, entry: WorkspaceEntry, content: string) => {
+    setTabs((current) => current.map((tab) =>
+      tab.id === id && tab.kind === "markdown" && tab.path === null
+        ? { ...tab, path: entry.path, title: entry.name, content, savedContent: content, defaultSaveDirectory: null }
+        : tab,
+    ));
+  }, []);
 
   const closeTab = useCallback((id: TabId) => {
     const { tabs: current } = latest.current;
@@ -80,5 +96,21 @@ export function useTabs() {
 
   const activeTab = tabs.find((tab) => tab.id === view[view.focused]) ?? null;
 
-  return { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved };
+  return {
+    tabs,
+    activeTab,
+    view,
+    activate,
+    focusPane,
+    toggleSplitView,
+    openFile,
+    newMarkdownTab,
+    saveMarkdownDraft,
+    closeTab,
+    switchTab,
+    updatePdfPosition,
+    loadMarkdown,
+    updateMarkdown,
+    markMarkdownSaved,
+  };
 }

@@ -1,7 +1,7 @@
 import { DEFAULT_PDF_POSITION } from "@/core/types";
-import type { PdfPosition, Tab, TabId, WorkspaceEntry } from "@/core/types";
+import type { MarkdownTab, PdfPosition, Tab, TabId, WorkspaceEntry } from "@/core/types";
 
-/** File-backed tabs use their path as id, so a file can only ever be open once. */
+/** Tabs opened from disk use path ids; new-note tabs keep unique ids after saving. */
 export function createTab(entry: WorkspaceEntry, position: PdfPosition | null): Tab {
   if (entry.kind === "markdown") {
     return { id: entry.path, kind: "markdown", path: entry.path, title: entry.name, content: "", savedContent: "", mtime: null };
@@ -13,6 +13,19 @@ export function createTab(entry: WorkspaceEntry, position: PdfPosition | null): 
     title: entry.name,
     position: position ?? DEFAULT_PDF_POSITION,
     hasUnsavedAnnotations: false,
+  };
+}
+
+export function createMarkdownDraftTab(defaultSaveDirectory: string | null): MarkdownTab {
+  return {
+    id: `draft:${crypto.randomUUID()}`,
+    kind: "markdown",
+    path: null,
+    title: "Untitled.md",
+    defaultSaveDirectory,
+    content: "",
+    savedContent: "",
+    mtime: null,
   };
 }
 

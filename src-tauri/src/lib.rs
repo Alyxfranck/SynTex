@@ -22,6 +22,7 @@ pub fn run() {
             workspace::open_recent_workspace,
             workspace::close_workspace,
             workspace::open_file,
+            workspace::save_new_note,
             workspace::list_dir,
         ])
         .run(tauri::generate_context!())

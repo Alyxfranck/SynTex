@@ -4,7 +4,7 @@ import { readNote, saveNote } from "../platform/notes.ts";
 
 const AUTOSAVE_DELAY_MS = 800;
 type SaveStatus = "loading" | "saved" | "pending" | "saving" | "conflict" | "error";
-export type MarkdownHandle = { flush: () => Promise<boolean> };
+export type MarkdownHandle = { flush: () => Promise<boolean>; save: () => Promise<boolean> };
 
 function lineSeparator(text: string): string {
   const crlf = text.includes("\r\n");

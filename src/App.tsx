@@ -18,15 +18,17 @@ import { usePreventPageZoom } from "@/hooks/usePreventPageZoom";
 import { useShortcuts } from "@/hooks/useShortcuts";
 import { useTabs } from "@/hooks/useTabs";
 import { useWorkspace } from "@/hooks/useWorkspace";
+import { normalizePath } from "@/lib/files";
 import type { PaneSide } from "@/lib/splitView";
 import { adjacentTabId } from "@/lib/tabs";
+import { saveNewNote } from "@/platform/workspace";
 import "./App.css";
 
 function App() {
   usePreventPageZoom();
   const { pdfTheme, togglePdfTheme } = usePdfTheme();
   const { workspaces, recentWorkspaces, error, changes, busy, chooseWorkspace, openRecent, removeRecent, chooseFile, removeWorkspace } = useWorkspace();
-  const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
+  const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, newMarkdownTab, saveMarkdownDraft, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
   const [closeError, setCloseError] = useState("");
@@ -115,6 +117,32 @@ function App() {
     if (file) await openTab(file);
   }
 
+  function currentWorkspaceDirectory() {
+    const activePath = activeTab?.path;
+    if (activePath) {
+      const normalizedFile = normalizePath(activePath);
+      const matching = workspaces
+        .filter((workspace) => {
+          const root = normalizePath(workspace.path);
+          return normalizedFile === root || normalizedFile.startsWith(`${root}/`);
+        })
+        .sort((a, b) => normalizePath(b.path).length - normalizePath(a.path).length)[0];
+      if (matching) return matching.path;
+    }
+    return workspaces[workspaces.length - 1]?.path ?? null;
+  }
+
+  function createMarkdownNote() {
+    pendingTabFocus.current = newMarkdownTab(currentWorkspaceDirectory());
+  }
+
+  async function saveDraft(id: string, content: string, initialDirectory: string | null): Promise<boolean> {
+    const entry = await saveNewNote(initialDirectory, content);
+    if (!entry) return false;
+    saveMarkdownDraft(id, entry, content);
+    return true;
+  }
+
   const toggleSidebar = () => setSidebarOpen((open) => !open);
   const goHome = () => activate(null);
   const otherVisibleId = view.split ? view[view.focused === "left" ? "right" : "left"] : null;
@@ -135,8 +163,9 @@ function App() {
     { key: "d", action: togglePdfTheme },
     { key: "o", action: () => void openFile() },
     { key: "o", shift: true, action: () => void openWorkspace() },
+    { key: "n", action: createMarkdownNote },
     { key: "w", action: () => activeTab && void requestCloseTab(activeTab.id) },
-    { key: "s", action: () => activeTab && void markdownHandles.current.get(activeTab.id)?.flush() },
+    { key: "s", action: () => activeTab && void markdownHandles.current.get(activeTab.id)?.save() },
     { key: "Tab", action: () => switchAndFocusTab(1) },
     { key: "Tab", shift: true, action: () => switchAndFocusTab(-1) },
   ]);
@@ -208,6 +237,7 @@ function App() {
                     onChange={(text) => updateMarkdown(tab.id, text)}
                     onSaved={(text) => markMarkdownSaved(tab.id, text)}
                     register={registerMarkdown}
+                    onSaveDraft={saveDraft}
                   />
                 )}
               </div>

@@ -97,6 +97,8 @@ export type PdfTab = BaseTab & {
 
 export type MarkdownTab = BaseTab & {
   kind: "markdown";
+  /** Suggested folder for the first save of an untitled note. */
+  defaultSaveDirectory?: string | null;
   /** Current editor text. */
   content: string;
   /** Text last read from or written to disk; used to derive the dirty flag. */

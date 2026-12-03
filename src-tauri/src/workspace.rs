@@ -5,7 +5,8 @@ use notify_debouncer_mini::{
 };
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -252,6 +253,83 @@ pub async fn open_file(
         path: path.to_string_lossy().to_string(),
         is_directory: false,
         kind: Some(kind),
+    }))
+}
+
+#[tauri::command]
+pub async fn save_new_note(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, WorkspaceState>,
+    initial_directory: Option<String>,
+    content: String,
+) -> Result<Option<WorkspaceEntry>, String> {
+    let Some(_guard) = DialogGuard::acquire(&state.dialog_open) else {
+        return Ok(None);
+    };
+
+    let mut dialog = rfd::AsyncFileDialog::new()
+        .set_parent(&window)
+        .add_filter("Markdown and text", &["md", "markdown", "txt"])
+        .set_file_name("Untitled.md");
+    if let Some(directory) = initial_directory {
+        let canonical = fs::canonicalize(directory).map_err(|err| err.to_string())?;
+        let roots = state.roots.lock().map_err(|err| err.to_string())?;
+        if !roots.contains_key(&canonical) {
+            return Err("The default save folder is not an open workspace.".to_string());
+        }
+        dialog = dialog.set_directory(canonical);
+    }
+
+    let Some(picked) = dialog.save_file().await else {
+        return Ok(None);
+    };
+    let mut path = picked.path().to_path_buf();
+    let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    if extension.is_empty() {
+        path.set_extension("md");
+    } else if !["md", "markdown", "txt"]
+        .iter()
+        .any(|allowed| extension.eq_ignore_ascii_case(allowed))
+    {
+        return Err("Save the note as a .md, .markdown, or .txt file.".to_string());
+    }
+
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|err| {
+            if err.kind() == std::io::ErrorKind::AlreadyExists {
+                "A file with that name already exists. Choose a different name.".to_string()
+            } else {
+                err.to_string()
+            }
+        })?;
+    let write_result = file.write_all(content.as_bytes()).and_then(|_| file.sync_all());
+    drop(file);
+    if let Err(err) = write_result {
+        if let Err(cleanup) = fs::remove_file(&path) {
+            return Err(format!("{err}; could not remove incomplete note: {cleanup}"));
+        }
+        return Err(err.to_string());
+    }
+    if let Err(err) = app.fs_scope().allow_file(&path) {
+        if let Err(cleanup) = fs::remove_file(&path) {
+            return Err(format!("{err}; could not remove unsaved note: {cleanup}"));
+        }
+        return Err(err.to_string());
+    }
+
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string_lossy().to_string());
+    Ok(Some(WorkspaceEntry {
+        name,
+        path: path.to_string_lossy().to_string(),
+        is_directory: false,
+        kind: Some("markdown"),
     }))
 }
 
