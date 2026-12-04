@@ -38,6 +38,7 @@
   --titlebar-h: 36px;
   --toolbar-h: 40px;
   --sidebar-w: 240px;
+  --resize-cursor: url("/cursors/resize-horizontal.svg") 10 10, ew-resize;
   --transition: 150ms ease;
 
   --background: #000000;
@@ -156,21 +157,34 @@ button { font: inherit; }
 
 /* ---------- Sidebar ---------- */
 .app-sidebar { flex-shrink: 0; width: var(--sidebar-w); overflow: hidden; background: var(--bg-1); border-right: 1px solid var(--line); transition: width 200ms ease, opacity 200ms ease; }
+.app-sidebar.resizing { transition: none; }
 .app-sidebar.collapsed { width: 0; opacity: 0; border-right: 0; }
+.sidebar-resizer { position: relative; z-index: 12; flex-shrink: 0; width: 8px; margin-left: -4px; margin-right: -4px; cursor: var(--resize-cursor); touch-action: none; }
+.sidebar-resizer:focus-visible { outline: none; }
 .sidebar-content { display: flex; flex-direction: column; width: var(--sidebar-w); height: 100%; }
 .sidebar-toolbar { display: flex; align-items: center; gap: 2px; min-height: 36px; padding: 3px 8px; border-bottom: 1px solid var(--line); }
 .sidebar-toolbar button { display: grid; place-items: center; width: 30px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); cursor: pointer; }
 .sidebar-toolbar button:hover, .sidebar-toolbar button[aria-pressed="true"] { background: var(--bg-3); color: var(--text-1); }
 .sidebar-view, .sidebar-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .sidebar-view[hidden] { display: none; }
-.sidebar-search-input { display: flex; align-items: center; gap: 2px; padding: 4px 12px; }
-.sidebar-search-input input { flex: 1; min-width: 0; padding: 7px 8px; border: 1px solid var(--line-hover); border-radius: 4px; outline: none; background: var(--bg-3); color: var(--text-1); font: inherit; }
-.sidebar-search-input input:focus, .sidebar-search-filters input:focus { border-color: var(--text-2); }
-.sidebar-search-input button { display: grid; flex: none; place-items: center; width: 24px; height: 26px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); cursor: pointer; }
-.sidebar-search-input button:hover, .sidebar-search-input button[aria-pressed="true"] { background: var(--bg-4); color: var(--text-1); }
-.sidebar-search-filters { display: flex; flex-direction: column; gap: 4px; padding: 2px 12px 4px; }
-.sidebar-search-filters input { width: 100%; padding: 6px 8px; border: 1px solid var(--line-hover); border-radius: 4px; outline: none; background: var(--bg-3); color: var(--text-1); font: inherit; font-size: 11px; }
-.sidebar-check { display: flex; align-items: center; gap: 6px; padding: 4px 14px; color: var(--text-2); font-size: 11px; cursor: pointer; }
+.sidebar-search { display: flex; flex-direction: column; gap: 4px; padding: 4px 12px 2px; }
+.sidebar-search-box { display: flex; align-items: center; gap: 2px; padding: 2px 3px 2px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); transition: border-color var(--transition); }
+.sidebar-search-box:focus-within { border-color: var(--text-2); }
+.sidebar-search-box input { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text-1); font: inherit; font-size: 12px; }
+.sidebar-search-box input::placeholder { color: var(--text-3); }
+.sidebar-search-toggles { display: flex; flex: none; align-items: center; gap: 1px; }
+.sidebar-search-toggles button { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--text-3); cursor: pointer; }
+.sidebar-search-toggles button:hover { background: var(--bg-hover); color: var(--text-1); }
+.sidebar-search-toggles button[aria-pressed="true"] { border-color: var(--line-hover); background: var(--bg-active); color: var(--text-1); }
+.sidebar-search-actions { display: flex; justify-content: flex-end; }
+.sidebar-search-actions button { display: grid; place-items: center; width: 22px; height: 18px; border: 0; border-radius: 3px; background: transparent; color: var(--text-3); cursor: pointer; }
+.sidebar-search-actions button:hover, .sidebar-search-actions button[aria-pressed="true"] { background: var(--bg-3); color: var(--text-1); }
+.sidebar-search-filters { display: flex; flex-direction: column; gap: 6px; padding: 4px 12px 8px; }
+.sidebar-filter-field { display: flex; flex-direction: column; gap: 3px; }
+.sidebar-filter-field span { color: var(--text-3); font-size: 11px; }
+.sidebar-filter-field input { width: 100%; padding: 5px 8px; border: 1px solid var(--line-hover); border-radius: 4px; outline: none; background: var(--bg-3); color: var(--text-1); font: inherit; font-size: 11px; }
+.sidebar-filter-field input:focus { border-color: var(--text-2); }
+.sidebar-check { display: flex; align-items: center; gap: 6px; padding: 2px 0; color: var(--text-2); font-size: 11px; cursor: pointer; accent-color: var(--text-1); }
 .sidebar-hint { margin: 0; padding: 6px 14px; color: var(--text-3); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
 .sidebar-results { min-height: 0; overflow-y: auto; padding: 0 8px 8px; }
 .sidebar-result { display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 7px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); text-align: left; cursor: pointer; }
@@ -244,17 +258,17 @@ button { font: inherit; }
 
 /* ---------- Document viewer ---------- */
 .pane-stack { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.document-frame { position: absolute; top: 0; bottom: 0; min-width: 0; }
+.document-frame { position: absolute; top: 0; bottom: 0; min-width: 0; transition: opacity var(--transition); }
 .document-frame.hidden { visibility: hidden; pointer-events: none; }
-.document-frame.focused::after { position: absolute; inset: 0; z-index: 8; border-top: 2px solid var(--text-3); pointer-events: none; content: ""; }
+.document-frame.focused::after { position: absolute; inset: 0; z-index: 8; border-top: 2px solid var(--text-1); pointer-events: none; content: ""; }
+.pane-stack.split .document-frame:not(.focused) { opacity: .62; }
 .document-frame:focus-visible { outline: 1px solid var(--text-2); outline-offset: -2px; }
 .empty-pane { display: flex; }
 .split-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-3); text-align: center; }
 .split-empty button { padding: 6px 12px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-2); color: var(--text-2); cursor: pointer; }
 .split-empty button:hover { background: var(--bg-hover); color: var(--text-1); }
-.split-divider { position: absolute; top: 0; bottom: 0; z-index: 10; width: 8px; transform: translateX(-50%); cursor: col-resize; touch-action: none; }
-.split-divider::after { position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: var(--line-hover); content: ""; }
-.split-divider:hover::after, .split-divider:focus-visible::after { background: var(--text-2); }
+.split-divider { position: absolute; top: 0; bottom: 0; z-index: 10; width: 8px; transform: translateX(-50%); cursor: var(--resize-cursor); touch-action: none; }
+.split-divider::after { position: absolute; top: 0; bottom: 0; left: 3.5px; width: 1px; background: var(--line); content: ""; }
 .split-divider:focus-visible { outline: none; }
 /* Inactive PDFs keep their size (and scroll position, which display:none would reset) but are not shown. */
 .pdf-pane { position: absolute; inset: 0; display: flex; flex-direction: column; }

@@ -137,41 +137,50 @@ export function WorkspaceSearch({ workspaces, index, indexVersion, ocrEnabled, o
   return (
     <div className="sidebar-panel" onKeyDown={onKeyDown}>
       <h2 className="section-label">Search</h2>
-      <div className="sidebar-search-input">
-        <input
-          ref={input}
-          aria-label="Search workspaces"
-          placeholder="Search files, notes and PDFs"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <button aria-label="Match case" title="Match case" aria-pressed={options.caseSensitive} onClick={() => toggle("caseSensitive")}><CaseSensitive size={15} /></button>
-        <button aria-label="Match whole word" title="Match whole word" aria-pressed={options.wholeWord} onClick={() => toggle("wholeWord")}><WholeWord size={15} /></button>
-        <button aria-label="Use regular expression" title="Use regular expression" aria-pressed={options.regex} onClick={() => toggle("regex")}><Regex size={15} /></button>
-        <button aria-label="Toggle file filters" title="Files to include or exclude" aria-pressed={showFilters} onClick={() => setShowFilters((shown) => !shown)}><Ellipsis size={15} /></button>
+      <div className="sidebar-search">
+        <div className="sidebar-search-box">
+          <input
+            ref={input}
+            aria-label="Search workspaces"
+            placeholder="Search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <div className="sidebar-search-toggles">
+            <button aria-label="Match case" title="Match Case" aria-pressed={options.caseSensitive} onClick={() => toggle("caseSensitive")}><CaseSensitive size={14} /></button>
+            <button aria-label="Match whole word" title="Match Whole Word" aria-pressed={options.wholeWord} onClick={() => toggle("wholeWord")}><WholeWord size={14} /></button>
+            <button aria-label="Use regular expression" title="Use Regular Expression" aria-pressed={options.regex} onClick={() => toggle("regex")}><Regex size={14} /></button>
+          </div>
+        </div>
+        <div className="sidebar-search-actions">
+          <button aria-label="Toggle search details" title="Toggle Search Details" aria-pressed={showFilters} onClick={() => setShowFilters((shown) => !shown)}>
+            <Ellipsis size={15} />
+          </button>
+        </div>
       </div>
       {showFilters && (
         <div className="sidebar-search-filters">
-          <input aria-label="Files to include" placeholder="Files to include, e.g. *.md, notes" value={options.include} onChange={(event) => setOptions((previous) => ({ ...previous, include: event.target.value }))} />
-          <input aria-label="Files to exclude" placeholder="Files to exclude, e.g. archive" value={options.exclude} onChange={(event) => setOptions((previous) => ({ ...previous, exclude: event.target.value }))} />
+          <label className="sidebar-filter-field">
+            <span>files to include</span>
+            <input aria-label="Files to include" placeholder="e.g. *.md, notes" value={options.include} onChange={(event) => setOptions((previous) => ({ ...previous, include: event.target.value }))} />
+          </label>
+          <label className="sidebar-filter-field">
+            <span>files to exclude</span>
+            <input aria-label="Files to exclude" placeholder="e.g. archive" value={options.exclude} onChange={(event) => setOptions((previous) => ({ ...previous, exclude: event.target.value }))} />
+          </label>
+          {index.ocrAvailable && (
+            <label className="sidebar-check">
+              <input type="checkbox" checked={ocrEnabled} onChange={(event) => onOcrChange(event.target.checked)} />
+              <span>Read scanned PDFs (OCR)</span>
+            </label>
+          )}
         </div>
       )}
-      <p className="sidebar-hint">Use several words to find files that contain all of them. Use "quotes" for a phrase.</p>
       {workspaces.length === 0 && <p className="sidebar-hint">Open a folder to search.</p>}
-      {indexing && <p className="sidebar-hint" role="status">Indexing files: {textDone} of {index.pending}. Results may be incomplete until this finishes.</p>}
-      {recognizing && <p className="sidebar-hint" role="status">Reading scanned PDFs (OCR): {index.ocrDone} of {index.ocrPending}.</p>}
+      {indexing && <p className="sidebar-hint" role="status">Indexing {textDone} / {index.pending}…</p>}
+      {recognizing && <p className="sidebar-hint" role="status">OCR {index.ocrDone} / {index.ocrPending}…</p>}
       {index.error && <p className="sidebar-error" role="alert">{index.error}</p>}
-      {index.noText > 0 && !recognizing && (
-        <p className="sidebar-hint">{plural(index.noText, "PDF has", "PDFs have")} no readable text (for example scans), so only {index.noText === 1 ? "its" : "their"} file name can be searched.</p>
-      )}
-      {index.failed > 0 && <p className="sidebar-hint">{plural(index.failed, "file", "files")} could not be indexed (damaged, protected, unreadable text, or too large).</p>}
-      {index.ocrAvailable && (
-        <label className="sidebar-check">
-          <input type="checkbox" checked={ocrEnabled} onChange={(event) => onOcrChange(event.target.checked)} />
-          Read scanned PDFs (OCR)
-        </label>
-      )}
-      {loading && <p className="sidebar-hint" role="status">Searching...</p>}
+      {loading && <p className="sidebar-hint" role="status">Searching…</p>}
       {error && <p className="sidebar-error" role="alert">{error}</p>}
       {response && (
         <div className="sidebar-results" ref={results}>

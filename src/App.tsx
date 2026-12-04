@@ -240,7 +240,7 @@ function App() {
         }
       >
         <TabBar tabs={tabs} activeId={activeTab?.id ?? null} otherVisibleId={otherVisibleId} onActivate={activate} onClose={(id) => void requestCloseTab(id)} />
-        <div className="pane-stack" ref={paneStack}>
+        <div className={`pane-stack ${view.split ? "split" : ""}`} ref={paneStack}>
           {tabs.map((tab) => {
             const side: PaneSide | null = view.left === tab.id ? "left" : view.split && view.right === tab.id ? "right" : null;
             const visible = side !== null;
