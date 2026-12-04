@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SynTex — PDF Reader &amp; Markdown Workspace</title>
+    <meta
+      name="description"
+      content="SynTex is a fast, local desktop workspace for reading PDFs and writing Markdown notes side by side. Available for Windows, macOS, and Linux."
+    />
+    <link rel="icon" type="image/png" href="./assets/icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#">
+          <img src="./assets/icon.png" alt="" width="24" height="24" />
+          <span>SynTex</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#downloads">Downloads</a>
+          <a href="https://github.com/Alyxfranck/SynTex" target="_blank" rel="noreferrer">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="container hero-inner">
+          <p class="eyebrow" id="release-badge">Desktop App · Windows, macOS &amp; Linux</p>
+          <h1>Read PDFs and write Markdown, side by side.</h1>
+          <p class="hero-copy">
+            SynTex is a minimalist, local-first desktop workspace built with Tauri and Rust.
+            Open any folder, read PDFs in dark mode, take Markdown notes with math, and search
+            across every file — including scanned PDFs.
+          </p>
+          <div class="hero-actions">
+            <a
+              id="primary-download"
+              class="btn btn-primary"
+              href="https://github.com/Alyxfranck/SynTex/releases"
+            >
+              <span id="primary-download-label">Download SynTex</span>
+            </a>
+            <a class="btn btn-secondary" href="#downloads">All platforms</a>
+          </div>
+          <p class="hero-meta" id="primary-download-meta">
+            Free &amp; open source · Local files only, no account required
+          </p>
+        </div>
+
+        <div class="container showcase">
+          <div class="showcase-tabs" role="tablist" aria-label="App screenshots">
+            <button
+              class="showcase-tab active"
+              role="tab"
+              aria-selected="true"
+              data-shot="split"
+            >
+              Split View (PDF + Markdown)
+            </button>
+            <button
+              class="showcase-tab"
+              role="tab"
+              aria-selected="false"
+              data-shot="pdf"
+            >
+              PDF Workspace
+            </button>
+          </div>
+          <div class="showcase-frame">
+            <img
+              id="showcase-image"
+              src="./assets/screenshot-split.png"
+              alt="SynTex showing a PDF document and Markdown editor side by side"
+              loading="eager"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-head">
+            <p class="section-kicker">Features</p>
+            <h2>Focused tools, zero clutter.</h2>
+          </div>
+          <div class="feature-grid">
+            <article class="card">
+              <h3>PDF Reader &amp; Dark Mode</h3>
+              <p>
+                Navigate long papers with bookmarks, smooth zoom controls, and an instant
+                dark-mode inversion filter for comfortable late-night reading.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Markdown &amp; Math Notes</h3>
+              <p>
+                Write in a clean CodeMirror editor with live preview, KaTeX math rendering,
+                local images, autosave, and <code>Ctrl+N</code> for quick notes.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Split View &amp; Workspaces</h3>
+              <p>
+                Keep a PDF and your notes open side by side with a resizable divider.
+                Open local folders safely with native dialogs and jump back into recent workspaces.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Instant Search &amp; OCR</h3>
+              <p>
+                Search file names, Markdown text, and PDF pages from a local SQLite index.
+                Supports phrases, regex, filters, and built-in Windows OCR for scanned PDFs.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="downloads" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <p class="section-kicker">Downloads</p>
+            <h2>Get SynTex for your computer.</h2>
+            <p class="section-sub" id="release-status">
+              Loading latest release from GitHub…
+            </p>
+          </div>
+
+          <div class="download-grid">
+            <article class="card download-card" data-os="windows">
+              <div class="download-card-head">
+                <h3>Windows</h3>
+                <span class="pill">Windows 10 / 11</span>
+              </div>
+              <p class="download-desc">Includes built-in Windows OCR for scanned PDFs.</p>
+              <div class="download-links" id="downloads-windows">
+                <a class="download-link" href="https://github.com/Alyxfranck/SynTex/releases">
+                  <span>View Windows installers</span>
+                  <small>.exe / .msi</small>
+                </a>
+              </div>
+            </article>
+
+            <article class="card download-card" data-os="macos">
+              <div class="download-card-head">
+                <h3>macOS</h3>
+                <span class="pill">Apple Silicon &amp; Intel</span>
+              </div>
+              <p class="download-desc">Universal desktop experience via native DMG installers.</p>
+              <div class="download-links" id="downloads-macos">
+                <a class="download-link" href="https://github.com/Alyxfranck/SynTex/releases">
+                  <span>View macOS installers</span>
+                  <small>.dmg</small>
+                </a>
+              </div>
+            </article>
+
+            <article class="card download-card" data-os="linux">
+              <div class="download-card-head">
+                <h3>Linux</h3>
+                <span class="pill">x86_64</span>
+              </div>
+              <p class="download-desc">Portable AppImage or Debian/Ubuntu package.</p>
+              <div class="download-links" id="downloads-linux">
+                <a class="download-link" href="https://github.com/Alyxfranck/SynTex/releases">
+                  <span>View Linux packages</span>
+                  <small>.AppImage / .deb</small>
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <p class="install-note">
+            <strong>First launch note:</strong> Releases are currently unsigned. On Windows, click
+            <em>More info → Run anyway</em> if SmartScreen appears. On macOS, right-click the app
+            and choose <em>Open</em> the first time.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>SynTex · Built with Tauri, React &amp; Rust</span>
+        <div class="footer-links">
+          <a href="https://github.com/Alyxfranck/SynTex" target="_blank" rel="noreferrer">Source Code</a>
+          <a href="https://github.com/Alyxfranck/SynTex/releases" target="_blank" rel="noreferrer">All Releases</a>
+          <a href="https://github.com/Alyxfranck/SynTex/issues" target="_blank" rel="noreferrer">Report an Issue</a>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
