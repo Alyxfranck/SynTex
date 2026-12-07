@@ -19,6 +19,7 @@ export function useMarkdownDocument(
   onLoad: (text: string) => void,
   onChange: (text: string) => void,
   onSaved: (text: string) => void,
+  autosaveDelayMs = AUTOSAVE_DELAY_MS,
 ) {
   const [document, setDocument] = useState<{ text: string; separator: string; revision: number } | null>(null);
   const [status, setStatus] = useState<SaveStatus>("loading");
@@ -109,8 +110,8 @@ export function useMarkdownDocument(
     if (blocked.current) return;
     setStatus(text === saved.current && !pending.current ? "saved" : "pending");
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => void flush(), AUTOSAVE_DELAY_MS);
-  }, [flush]);
+    timer.current = window.setTimeout(() => void flush(), autosaveDelayMs);
+  }, [flush, autosaveDelayMs]);
 
   const retry = useCallback(() => {
     blocked.current = false;

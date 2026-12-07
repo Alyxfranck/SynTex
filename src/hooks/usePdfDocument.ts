@@ -7,8 +7,8 @@ import { errorMessage } from "@/lib/files";
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-/** Loads a PDF from disk and releases it when the path changes or the viewer unmounts. */
-export function usePdfDocument(path: string) {
+/** Loads a PDF from disk and releases it when the path or reload token changes or the viewer unmounts. */
+export function usePdfDocument(path: string, reloadToken = 0) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState("");
 
@@ -17,6 +17,7 @@ export function usePdfDocument(path: string) {
     let loadingTask: ReturnType<typeof pdfjs.getDocument> | undefined;
 
     async function load() {
+      setError("");
       try {
         const data = await readFile(path);
         if (!active) return;
@@ -42,7 +43,7 @@ export function usePdfDocument(path: string) {
         void loadingTask.destroy().catch((err: unknown) => console.error("Could not close PDF:", err));
       }
     };
-  }, [path]);
+  }, [path, reloadToken]);
 
   return { doc, error };
 }

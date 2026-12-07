@@ -4,7 +4,7 @@
 
 // ---------- Files and workspace ----------
 
-export type FileKind = "pdf" | "markdown";
+export type FileKind = "pdf" | "markdown" | "latex";
 
 export type WorkspaceEntry = {
   name: string;
@@ -137,6 +137,23 @@ export type PdfSearchState = {
 
 export type PdfAnnotationTool = "none" | "highlight" | "comment" | "draw";
 
+// ---------- LaTeX ----------
+
+export type LatexDiagnostic = {
+  line: number | null;
+  severity: "error" | "warning";
+  message: string;
+};
+
+export type LatexCompileResult = {
+  ok: boolean;
+  superseded: boolean;
+  pdfPath: string | null;
+  diagnostics: LatexDiagnostic[];
+  rawLog: string;
+  durationMs: number;
+};
+
 // ---------- Tabs ----------
 
 export type TabId = string;
@@ -168,7 +185,15 @@ export type MarkdownTab = BaseTab & {
   mtime: number | null;
 };
 
-export type Tab = PdfTab | MarkdownTab;
+export type LatexTab = BaseTab & {
+  kind: "latex";
+  path: string;
+  content: string;
+  savedContent: string;
+  mtime: number | null;
+};
+
+export type Tab = PdfTab | MarkdownTab | LatexTab;
 
 // ---------- Panes (split view) ----------
 
@@ -203,10 +228,10 @@ export type PersistedState = {
 
 // ---------- Helpers ----------
 
-export function isMarkdownDirty(tab: MarkdownTab): boolean {
+export function isMarkdownDirty(tab: MarkdownTab | LatexTab): boolean {
   return tab.content !== tab.savedContent;
 }
 
 export function isTabDirty(tab: Tab): boolean {
-  return tab.kind === "markdown" ? isMarkdownDirty(tab) : tab.hasUnsavedAnnotations;
+  return tab.kind === "pdf" ? tab.hasUnsavedAnnotations : isMarkdownDirty(tab);
 }

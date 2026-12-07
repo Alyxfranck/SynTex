@@ -6,6 +6,9 @@ export function createTab(entry: WorkspaceEntry, position: PdfPosition | null): 
   if (entry.kind === "markdown") {
     return { id: entry.path, kind: "markdown", path: entry.path, title: entry.name, content: "", savedContent: "", mtime: null };
   }
+  if (entry.kind === "latex") {
+    return { id: entry.path, kind: "latex", path: entry.path, title: entry.name, content: "", savedContent: "", mtime: null };
+  }
   return {
     id: entry.path,
     kind: "pdf",

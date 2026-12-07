@@ -1,5 +1,5 @@
 {
   "bundle": {
-    "resources": ["resources/pdfium.dll", "resources/pdfium-licenses/*"]
+    "resources": ["resources/pdfium.dll", "resources/pdfium-licenses/*", "resources/tectonic.exe"]
   }
 }

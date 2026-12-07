@@ -20,12 +20,14 @@ type PdfViewerProps = {
   onOutlineChange: (outline: PdfOutlineSidebarState) => void;
   /** Page to show, for example from a search result; each new `token` is one request. */
   navigation: { page: number; term: string | null; token: number } | null;
+  /** Incrementing this reloads the PDF bytes from disk (e.g. after a LaTeX compile). */
+  reloadToken?: number;
 };
 
-export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange, navigation }: PdfViewerProps) {
+export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange, navigation, reloadToken = 0 }: PdfViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
-  const { doc, error } = usePdfDocument(tab.path);
+  const { doc, error } = usePdfDocument(tab.path, reloadToken);
   const outline = usePdfOutline(doc);
   const { page, numPages, scale, ready, goToPage, find, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
     doc,
@@ -36,7 +38,16 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
   });
   const [pageText, setPageText] = useState("1");
   const [bookmarkError, setBookmarkError] = useState("");
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const handledNavigation = useRef<number | null>(null);
+
+  useEffect(() => {
+    setHasLoadedOnce(false);
+  }, [tab.path]);
+
+  useEffect(() => {
+    if (ready) setHasLoadedOnce(true);
+  }, [ready]);
 
   useEffect(() => {
     if (!ready || !navigation || handledNavigation.current === navigation.token) return;
@@ -126,14 +137,14 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
           </Button>
         </div>
       </header>
-      <div className={`document-area ${dark ? "pdf-dark" : ""} ${ready ? "ready" : ""}`}>
+      <div className={`document-area ${dark ? "pdf-dark" : ""} ${ready || hasLoadedOnce ? "ready" : ""}`}>
         <div className="viewer-container" ref={container} tabIndex={0} aria-label="PDF pages">
           <div className="pdfViewer" ref={viewer} />
         </div>
         {error ? (
           <div className="document-message error" role="alert">{error}</div>
         ) : (
-          <div className="pdf-loading" role="status" aria-label="Opening PDF" aria-hidden={ready}>
+          <div className="pdf-loading" role="status" aria-label="Opening PDF" aria-hidden={ready || hasLoadedOnce}>
             <div className="spinner" />
           </div>
         )}

@@ -43,3 +43,13 @@ export function closeInSplit(view: SplitView, tabs: Tab[], id: TabId): SplitView
 export function switchInSplit(view: SplitView, tabs: Tab[], step: 1 | -1): SplitView {
   return selectTab(view, adjacentTabId(tabs, view[view.focused], step));
 }
+
+/** Shows `id` in the opposite split pane (enabling split view if needed) without stealing focus. */
+export function openInBesidePane(view: SplitView, id: TabId): SplitView {
+  if (!view.split) {
+    return { split: true, focused: "left", left: view.left, right: id };
+  }
+  if (view.left === id || view.right === id) return view;
+  const other: PaneSide = view.focused === "left" ? "right" : "left";
+  return { ...view, [other]: id };
+}

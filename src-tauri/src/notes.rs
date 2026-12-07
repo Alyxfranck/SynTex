@@ -13,8 +13,8 @@ pub struct NoteStore(Mutex<()>);
 
 fn check_note_path(app: &AppHandle, path: &Path) -> Result<(), String> {
     let ext = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
-    if !["md", "markdown", "txt"].iter().any(|allowed| ext.eq_ignore_ascii_case(allowed)) {
-        return Err("Not a Markdown or text file".into());
+    if !["md", "markdown", "txt", "tex"].iter().any(|allowed| ext.eq_ignore_ascii_case(allowed)) {
+        return Err("Not a Markdown, LaTeX, or text file".into());
     }
     if !app.fs_scope().is_allowed(path) {
         return Err("File is outside the selected folders and files".into());
