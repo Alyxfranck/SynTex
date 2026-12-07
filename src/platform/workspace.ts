@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import type { RecentWorkspace, SearchIndexStatus, SearchOptions, WorkspaceChange, WorkspaceEntry, WorkspaceOpenResult, WorkspaceSearchResponse } from "@/core/types";
 
 export function requireDesktop(): void {
@@ -41,6 +42,41 @@ export function openFile(): Promise<WorkspaceEntry | null> {
 export function listDirectory(path: string): Promise<WorkspaceEntry[]> {
   requireDesktop();
   return invoke<WorkspaceEntry[]>("list_dir", { path });
+}
+
+export function createWorkspaceFile(dir: string, name: string): Promise<WorkspaceEntry> {
+  requireDesktop();
+  return invoke<WorkspaceEntry>("create_workspace_file", { dir, name });
+}
+
+export function createWorkspaceDir(dir: string, name: string): Promise<WorkspaceEntry> {
+  requireDesktop();
+  return invoke<WorkspaceEntry>("create_workspace_dir", { dir, name });
+}
+
+export function renameWorkspaceEntry(path: string, newName: string): Promise<WorkspaceEntry> {
+  requireDesktop();
+  return invoke<WorkspaceEntry>("rename_workspace_entry", { path, newName });
+}
+
+export function deleteWorkspaceEntry(path: string): Promise<void> {
+  requireDesktop();
+  return invoke<void>("delete_workspace_entry", { path });
+}
+
+export function duplicateWorkspaceFile(path: string): Promise<WorkspaceEntry> {
+  requireDesktop();
+  return invoke<WorkspaceEntry>("duplicate_workspace_file", { path });
+}
+
+export function pasteWorkspaceEntry(sourcePath: string, targetDir: string, mode: "copy" | "cut"): Promise<WorkspaceEntry> {
+  requireDesktop();
+  return invoke<WorkspaceEntry>("paste_workspace_entry", { sourcePath, targetDir, mode });
+}
+
+export function revealInFileManager(path: string): Promise<void> {
+  requireDesktop();
+  return revealItemInDir(path);
 }
 
 export function searchWorkspaces(query: string, options: SearchOptions): Promise<WorkspaceSearchResponse> {

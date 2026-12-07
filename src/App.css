@@ -238,10 +238,41 @@ button { font: inherit; }
 .tree-item svg { flex: none; }
 .tree-item:hover { background: var(--bg-3); color: var(--text-1); }
 .tree-item.selected { background: var(--bg-4); color: var(--text-1); }
+.tree-item.cut { opacity: .45; }
 .tree-spacer { flex: 0 0 14px; width: 14px; }
 .tree-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-message { margin: 4px 6px; padding: 0 6px; color: var(--text-3); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .tree-message.error { color: var(--text-1); }
+
+/* ---------- Workspace context menu & action popover ---------- */
+.context-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 190px; padding: 4px; border: 1px solid var(--line-hover); border-radius: 6px; background: var(--bg-2); box-shadow: 0 12px 28px rgba(0, 0, 0, .65); }
+.context-menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 6px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font-size: 12px; text-align: left; cursor: pointer; }
+.context-menu button svg { flex: none; color: var(--text-3); }
+.context-menu button:hover, .context-menu button:focus-visible { outline: none; background: var(--bg-hover); color: var(--text-1); }
+.context-menu button:hover svg, .context-menu button:focus-visible svg { color: var(--text-1); }
+.context-menu button:disabled { opacity: .4; cursor: default; }
+.context-menu button:disabled:hover { background: transparent; color: var(--text-2); }
+.context-menu button:disabled:hover svg { color: var(--text-3); }
+.context-menu button.danger:hover, .context-menu button.danger:focus-visible { background: #3b1212; color: #ff9c9c; }
+.context-menu button.danger:hover svg, .context-menu button.danger:focus-visible svg { color: #ff9c9c; }
+.context-menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+
+.popover-backdrop { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .62); }
+.popover-dialog { display: flex; flex-direction: column; gap: 12px; width: min(360px, 100%); padding: 16px; border: 1px solid var(--line-hover); border-radius: 8px; background: var(--bg-2); box-shadow: 0 16px 40px rgba(0, 0, 0, .75); }
+.popover-dialog h3 { margin: 0; color: var(--text-1); font-size: 13px; font-weight: 600; }
+.popover-copy { margin: 0; color: var(--text-2); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.popover-copy strong { color: var(--text-1); font-weight: 600; }
+.popover-input { width: 100%; padding: 7px 10px; border: 1px solid var(--line-hover); border-radius: 5px; outline: none; background: var(--bg-3); color: var(--text-1); font: inherit; font-size: 12px; }
+.popover-input:focus { border-color: var(--text-1); }
+.popover-error { margin: 0; color: #ff9c9c; font-size: 11px; line-height: 1.4; }
+.popover-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.popover-btn { padding: 6px 12px; border: 1px solid var(--line-hover); border-radius: 5px; background: var(--bg-3); color: var(--text-2); font-size: 12px; cursor: pointer; }
+.popover-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-1); }
+.popover-btn.primary { border-color: var(--text-1); background: var(--text-1); color: var(--bg-0); font-weight: 500; }
+.popover-btn.primary:hover:not(:disabled) { background: #e5e5e5; }
+.popover-btn.danger { border-color: #c42b1c; background: #c42b1c; color: #fff; font-weight: 500; }
+.popover-btn.danger:hover:not(:disabled) { background: #a82316; }
+.popover-btn:disabled { opacity: .45; cursor: default; }
 
 /* ---------- Tabs, as in the original Viewer ---------- */
 .tab-bar { display: flex; flex-shrink: 0; height: 36px; overflow-x: auto; background: var(--bg-1); border-bottom: 1px solid var(--line); }
@@ -260,7 +291,7 @@ button { font: inherit; }
 .pane-stack { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .document-frame { position: absolute; top: 0; bottom: 0; min-width: 0; transition: opacity var(--transition); }
 .document-frame.hidden { visibility: hidden; pointer-events: none; }
-.document-frame.focused::after { position: absolute; inset: 0; z-index: 8; border-top: 2px solid var(--text-1); pointer-events: none; content: ""; }
+.document-frame.focused::after { position: absolute; inset: 0; z-index: 8; border-top: 1px solid var(--text-2); pointer-events: none; content: ""; }
 .pane-stack.split .document-frame:not(.focused) { opacity: .62; }
 .document-frame:focus-visible { outline: 1px solid var(--text-2); outline-offset: -2px; }
 .empty-pane { display: flex; }
@@ -374,3 +405,25 @@ button { font: inherit; }
 .md-table table { width: 100%; border-collapse: collapse; }
 .md-table th, .md-table td { padding: 6px 10px; border: 1px solid var(--line-hover); text-align: left; }
 .md-table th { background: var(--bg-2); font-weight: 600; }
+
+/* ---------- LaTeX editor ---------- */
+.latex-tools .latex-action { display: inline-flex; align-items: center; gap: 5px; width: auto; padding: 0 10px; font-size: 12px; font-weight: 500; }
+.latex-editor .cm-editor { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+.latex-editor .cm-content { width: 100%; max-width: none; margin: 0; padding: 16px 24px 80px; }
+.latex-editor .cm-gutters { border-right: 1px solid var(--line); background: var(--bg-1); color: var(--text-3); }
+.latex-editor .cm-activeLineGutter { background: var(--bg-2); color: var(--text-2); }
+.latex-log { display: flex; flex-direction: column; flex-shrink: 0; max-height: 220px; border-top: 1px solid var(--line); background: var(--bg-1); }
+.latex-log-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--text-2); font-size: 11px; }
+.latex-log-head button { padding: 2px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); color: var(--text-2); font-size: 11px; cursor: pointer; }
+.latex-log-head button:hover { background: var(--bg-hover); color: var(--text-1); }
+.latex-log-body { overflow-y: auto; padding: 8px 12px; font-size: 12px; }
+.latex-log-error { margin: 0 0 8px; color: var(--text-1); }
+.latex-log-empty { margin: 0; color: var(--text-3); }
+.latex-diagnostics { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.latex-diagnostic { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg-2); color: var(--text-2); font: inherit; font-size: 11px; text-align: left; cursor: pointer; }
+.latex-diagnostic:hover:not(:disabled) { border-color: var(--line-hover); background: var(--bg-3); color: var(--text-1); }
+.latex-diagnostic:disabled { cursor: default; }
+.latex-diagnostic.error { color: var(--text-1); }
+.latex-diag-line { flex: none; padding: 1px 5px; border-radius: 3px; background: var(--bg-4); color: var(--text-1); font-family: monospace; font-size: 10px; }
+.latex-diag-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.latex-raw-log { margin: 0; padding: 8px; border-radius: 4px; background: var(--bg-0); color: var(--text-3); font-family: monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }

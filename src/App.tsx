@@ -3,12 +3,14 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { flushSync } from "react-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { AppContextMenu } from "@/components/layout/AppContextMenu";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { SplitDivider } from "@/components/layout/SplitDivider";
 import { TabBar } from "@/components/layout/TabBar";
 import { TitleBar } from "@/components/layout/TitleBar";
 import { MarkdownEditor } from "@/components/markdown/MarkdownEditor";
+import { LatexEditor } from "@/components/latex/LatexEditor";
 import { PdfViewer } from "@/components/pdf/PdfViewer";
 import { WorkspaceChangesContext } from "@/hooks/useWorkspaceChanges";
 import { usePdfTheme } from "@/hooks/usePdfTheme";
@@ -31,7 +33,7 @@ function App() {
   usePreventPageZoom();
   const { pdfTheme, togglePdfTheme } = usePdfTheme();
   const { workspaces, recentWorkspaces, error, changes, busy, chooseWorkspace, openRecent, removeRecent, chooseFile, removeWorkspace } = useWorkspace();
-  const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, newMarkdownTab, saveMarkdownDraft, closeTab, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
+  const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, openFileBeside, newMarkdownTab, saveMarkdownDraft, closeTab, syncRenamedPath, closeDeletedPath, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
   const [closeError, setCloseError] = useState("");
@@ -39,6 +41,7 @@ function App() {
   const [splitPosition, setSplitPosition] = useState(50);
   const [searchNavigation, setSearchNavigation] = useState<{ path: string; line: number | null; page: number | null; term: string | null; token: number } | null>(null);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
+  const [pdfReloadTokens, setPdfReloadTokens] = useState<Record<string, number>>({});
   const navigationToken = useRef(0);
   const { status: searchIndex, version: searchIndexVersion, ocrEnabled, setOcrEnabled } = useSearchIndex(workspaces);
   const activePath = activeTab?.path ?? null;
@@ -173,6 +176,15 @@ function App() {
     return true;
   }
 
+  const handleLatexCompiled = useCallback((pdfPath: string, openBeside: boolean) => {
+    const key = normalizePath(pdfPath);
+    setPdfReloadTokens((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+    if (openBeside) {
+      const name = pdfPath.split(/[/\\]/).pop() || "output.pdf";
+      void openFileBeside({ name, path: pdfPath, kind: "pdf", isDirectory: false });
+    }
+  }, [openFileBeside]);
+
   const toggleSidebar = () => setSidebarOpen((open) => !open);
   const goHome = () => activate(null);
   const otherVisibleId = view.split ? view[view.focused === "left" ? "right" : "left"] : null;
@@ -225,6 +237,9 @@ function App() {
             selectedPath={activeTab?.path ?? null}
             outline={activeTab?.kind === "pdf" && outline?.tabId === activeTab.id ? outline : null}
             onSelectFile={(file) => void openTab(file)}
+            onOpenFileBeside={(file) => void openFileBeside(file)}
+            onEntryRenamed={syncRenamedPath}
+            onEntryDeleted={closeDeletedPath}
             onRemoveWorkspace={(workspace) => void removeWorkspace(workspace)}
             tabs={tabs}
             activeId={activeTab?.id ?? null}
@@ -269,6 +284,19 @@ function App() {
                     onPositionChange={(position) => updatePdfPosition(tab.id, position)}
                     onOutlineChange={setOutline}
                     navigation={searchNavigation?.path === tab.path && searchNavigation.page !== null ? { page: searchNavigation.page, term: searchNavigation.term, token: searchNavigation.token } : null}
+                    reloadToken={pdfReloadTokens[normalizePath(tab.path)] ?? 0}
+                  />
+                ) : tab.kind === "latex" ? (
+                  <LatexEditor
+                    tab={tab}
+                    active={visible}
+                    closing={closingWindow}
+                    onLoad={(text) => loadMarkdown(tab.id, text)}
+                    onChange={(text) => updateMarkdown(tab.id, text)}
+                    onSaved={(text) => markMarkdownSaved(tab.id, text)}
+                    register={registerMarkdown}
+                    onCompiled={handleLatexCompiled}
+                    navigation={searchNavigation?.path === tab.path && searchNavigation.line !== null ? { line: searchNavigation.line, token: searchNavigation.token } : null}
                   />
                 ) : (
                   <MarkdownEditor
@@ -320,6 +348,7 @@ function App() {
           {view.split && <SplitDivider container={paneStack} position={splitPosition} onChange={setSplitPosition} />}
         </div>
       </AppShell>
+      <AppContextMenu />
     </WorkspaceChangesContext.Provider>
   );
 }

@@ -82,6 +82,7 @@ pub(crate) fn file_kind(path: &Path) -> Option<&'static str> {
     match ext.as_str() {
         "pdf" => Some("pdf"),
         "md" | "markdown" | "txt" => Some("markdown"),
+        "tex" => Some("latex"),
         _ => None,
     }
 }
@@ -297,9 +298,10 @@ pub async fn open_file(
     };
     let Some(picked) = rfd::AsyncFileDialog::new()
         .set_parent(&window)
-        .add_filter("Documents", &["pdf", "md", "markdown", "txt"])
+        .add_filter("Documents", &["pdf", "md", "markdown", "txt", "tex"])
         .add_filter("PDF Files", &["pdf"])
         .add_filter("Markdown & Text", &["md", "markdown", "txt"])
+        .add_filter("LaTeX Files", &["tex"])
         .pick_file()
         .await
     else {
@@ -338,7 +340,7 @@ pub async fn save_new_note(
 
     let mut dialog = rfd::AsyncFileDialog::new()
         .set_parent(&window)
-        .add_filter("Markdown and text", &["md", "markdown", "txt"])
+        .add_filter("Markdown, LaTeX and text", &["md", "markdown", "txt", "tex"])
         .set_file_name("Untitled.md");
     if let Some(directory) = initial_directory {
         let canonical = fs::canonicalize(directory).map_err(|err| err.to_string())?;
@@ -356,11 +358,11 @@ pub async fn save_new_note(
     let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
     if extension.is_empty() {
         path.set_extension("md");
-    } else if !["md", "markdown", "txt"]
+    } else if !["md", "markdown", "txt", "tex"]
         .iter()
         .any(|allowed| extension.eq_ignore_ascii_case(allowed))
     {
-        return Err("Save the note as a .md, .markdown, or .txt file.".to_string());
+        return Err("Save the file as a .md, .markdown, .txt, or .tex file.".to_string());
     }
 
     let mut file = OpenOptions::new()
@@ -393,11 +395,12 @@ pub async fn save_new_note(
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_else(|| path.to_string_lossy().to_string());
+    let kind = file_kind(&path).unwrap_or("markdown");
     Ok(Some(WorkspaceEntry {
         name,
         path: path.to_string_lossy().to_string(),
         is_directory: false,
-        kind: Some("markdown"),
+        kind: Some(kind),
     }))
 }
 
@@ -440,6 +443,332 @@ pub async fn list_dir(
 ) -> Result<Vec<WorkspaceEntry>, String> {
     ensure_in_workspace(&state, &path)?;
     read_entries(&path)
+}
+
+fn validate_entry_name(raw: &str) -> Result<String, String> {
+    let name = raw.trim();
+    if name.is_empty() {
+        return Err("Name cannot be empty.".to_string());
+    }
+    if name.starts_with('.') {
+        return Err("Names cannot start with a dot.".to_string());
+    }
+    if name.contains('/') || name.contains('\\') || name.chars().any(|ch| matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*')) {
+        return Err("Name contains invalid characters.".to_string());
+    }
+    let mut components = Path::new(name).components();
+    match (components.next(), components.next()) {
+        (Some(std::path::Component::Normal(_)), None) => Ok(name.to_string()),
+        _ => Err("Invalid file or folder name.".to_string()),
+    }
+}
+
+fn ensure_not_symlink(path: &Path) -> Result<fs::Metadata, String> {
+    let meta = fs::symlink_metadata(path).map_err(|err| err.to_string())?;
+    if meta.file_type().is_symlink() {
+        return Err("Symlinks are not supported.".to_string());
+    }
+    Ok(meta)
+}
+
+fn is_workspace_root(state: &WorkspaceState, canonical: &Path) -> Result<bool, String> {
+    let roots = state.roots.lock().map_err(|err| err.to_string())?;
+    Ok(roots.contains_key(canonical))
+}
+
+fn entry_from_path(path: &Path, is_directory: bool) -> WorkspaceEntry {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| path.to_string_lossy().to_string());
+    let kind = if is_directory { None } else { file_kind(path) };
+    WorkspaceEntry {
+        name,
+        path: path.to_string_lossy().to_string(),
+        is_directory,
+        kind,
+    }
+}
+
+fn emit_dirs_changed(app: &AppHandle, dirs: Vec<&Path>, paths: Vec<PathBuf>) {
+    let unique: BTreeSet<String> = dirs
+        .into_iter()
+        .map(|dir| dir.to_string_lossy().to_string())
+        .collect();
+    if !unique.is_empty() {
+        let _ = app.emit(
+            "workspace-changed",
+            WorkspaceChange {
+                dirs: unique.into_iter().collect(),
+            },
+        );
+    }
+    if !paths.is_empty() {
+        crate::indexer::notify_changed(app, paths);
+    }
+}
+
+fn unique_copy_path(target_dir: &Path, original_name: &str, is_directory: bool) -> PathBuf {
+    let direct = target_dir.join(original_name);
+    if !direct.exists() {
+        return direct;
+    }
+    let (stem, ext) = if is_directory {
+        (original_name.to_string(), String::new())
+    } else {
+        let p = Path::new(original_name);
+        let stem = p
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| original_name.to_string());
+        let ext = p
+            .extension()
+            .map(|e| format!(".{}", e.to_string_lossy()))
+            .unwrap_or_default();
+        (stem, ext)
+    };
+    let first = target_dir.join(format!("{stem} copy{ext}"));
+    if !first.exists() {
+        return first;
+    }
+    for index in 2..10_000 {
+        let candidate = target_dir.join(format!("{stem} copy {index}{ext}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    target_dir.join(format!("{stem} copy {}{ext}", std::process::id()))
+}
+
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<(), String> {
+    fs::create_dir(dst).map_err(|err| err.to_string())?;
+    for item in fs::read_dir(src).map_err(|err| err.to_string())? {
+        let item = item.map_err(|err| err.to_string())?;
+        let file_type = item.file_type().map_err(|err| err.to_string())?;
+        if file_type.is_symlink() {
+            continue;
+        }
+        let target = dst.join(item.file_name());
+        if file_type.is_dir() {
+            copy_dir_recursive(&item.path(), &target)?;
+        } else if file_type.is_file() {
+            fs::copy(item.path(), &target).map_err(|err| err.to_string())?;
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn create_workspace_file(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    dir: String,
+    name: String,
+) -> Result<WorkspaceEntry, String> {
+    let dir_canonical = ensure_in_workspace(&state, &dir)?;
+    if !dir_canonical.is_dir() {
+        return Err("Target is not a folder.".to_string());
+    }
+    let clean_name = validate_entry_name(&name)?;
+    let mut path = PathBuf::from(&dir).join(&clean_name);
+    let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
+    if extension.is_empty() {
+        path.set_extension("md");
+    } else if !["md", "markdown", "txt", "tex"]
+        .iter()
+        .any(|allowed| extension.eq_ignore_ascii_case(allowed))
+    {
+        return Err("Create a .md, .markdown, .txt, or .tex file.".to_string());
+    }
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)
+        .map_err(|err| {
+            if err.kind() == std::io::ErrorKind::AlreadyExists {
+                "A file with that name already exists.".to_string()
+            } else {
+                err.to_string()
+            }
+        })?;
+    emit_dirs_changed(&app, vec![Path::new(&dir)], vec![path.clone()]);
+    Ok(entry_from_path(&path, false))
+}
+
+#[tauri::command]
+pub async fn create_workspace_dir(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    dir: String,
+    name: String,
+) -> Result<WorkspaceEntry, String> {
+    let dir_canonical = ensure_in_workspace(&state, &dir)?;
+    if !dir_canonical.is_dir() {
+        return Err("Target is not a folder.".to_string());
+    }
+    let clean_name = validate_entry_name(&name)?;
+    let path = PathBuf::from(&dir).join(&clean_name);
+    fs::create_dir(&path).map_err(|err| {
+        if err.kind() == std::io::ErrorKind::AlreadyExists {
+            "A folder with that name already exists.".to_string()
+        } else {
+            err.to_string()
+        }
+    })?;
+    emit_dirs_changed(&app, vec![Path::new(&dir)], vec![path.clone()]);
+    Ok(entry_from_path(&path, true))
+}
+
+#[tauri::command]
+pub async fn rename_workspace_entry(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    path: String,
+    new_name: String,
+) -> Result<WorkspaceEntry, String> {
+    let source = PathBuf::from(&path);
+    let meta = ensure_not_symlink(&source)?;
+    let canonical = ensure_in_workspace(&state, &path)?;
+    if is_workspace_root(&state, &canonical)? {
+        return Err("Cannot rename a workspace root folder.".to_string());
+    }
+    let clean_name = validate_entry_name(&new_name)?;
+    let parent = source
+        .parent()
+        .ok_or_else(|| "Item has no parent folder.".to_string())?;
+    let target = parent.join(&clean_name);
+    let is_directory = meta.is_dir();
+    if !is_directory && file_kind(&target).is_none() {
+        return Err("File name must end with .pdf, .md, .markdown, .txt, or .tex.".to_string());
+    }
+    let old_name = source
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+    if old_name == clean_name {
+        return Ok(entry_from_path(&source, is_directory));
+    }
+    let case_only = old_name.eq_ignore_ascii_case(&clean_name);
+    if target.exists() && !case_only {
+        return Err("An item with that name already exists.".to_string());
+    }
+    fs::rename(&source, &target).map_err(|err| err.to_string())?;
+    emit_dirs_changed(&app, vec![parent], vec![source.clone(), target.clone()]);
+    Ok(entry_from_path(&target, is_directory))
+}
+
+#[tauri::command]
+pub async fn delete_workspace_entry(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    path: String,
+) -> Result<(), String> {
+    let source = PathBuf::from(&path);
+    ensure_not_symlink(&source)?;
+    let canonical = ensure_in_workspace(&state, &path)?;
+    if is_workspace_root(&state, &canonical)? {
+        return Err("Cannot delete a workspace root folder.".to_string());
+    }
+    let parent = source.parent().map(Path::to_path_buf);
+    trash::delete(&source).map_err(|err| err.to_string())?;
+    if let Some(parent) = parent {
+        emit_dirs_changed(&app, vec![&parent], vec![source]);
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn duplicate_workspace_file(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    path: String,
+) -> Result<WorkspaceEntry, String> {
+    let source = PathBuf::from(&path);
+    let meta = ensure_not_symlink(&source)?;
+    if !meta.is_file() {
+        return Err("Only files can be duplicated.".to_string());
+    }
+    ensure_in_workspace(&state, &path)?;
+    let parent = source
+        .parent()
+        .ok_or_else(|| "File has no parent folder.".to_string())?;
+    let name = source
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| "File has no name.".to_string())?;
+    let target = unique_copy_path(parent, &name, false);
+    fs::copy(&source, &target).map_err(|err| err.to_string())?;
+    emit_dirs_changed(&app, vec![parent], vec![target.clone()]);
+    Ok(entry_from_path(&target, false))
+}
+
+#[tauri::command]
+pub async fn paste_workspace_entry(
+    app: AppHandle,
+    state: State<'_, WorkspaceState>,
+    source_path: String,
+    target_dir: String,
+    mode: String,
+) -> Result<WorkspaceEntry, String> {
+    if mode != "copy" && mode != "cut" {
+        return Err("Paste mode must be 'copy' or 'cut'.".to_string());
+    }
+    let source = PathBuf::from(&source_path);
+    let meta = ensure_not_symlink(&source)?;
+    let source_canonical = ensure_in_workspace(&state, &source_path)?;
+    let target_dir_canonical = ensure_in_workspace(&state, &target_dir)?;
+    if !target_dir_canonical.is_dir() {
+        return Err("Destination is not a folder.".to_string());
+    }
+    let is_directory = meta.is_dir();
+    if is_directory && target_dir_canonical.starts_with(&source_canonical) {
+        return Err("Cannot paste a folder inside itself.".to_string());
+    }
+    let name = source
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .ok_or_else(|| "Item has no name.".to_string())?;
+    let target_dir_path = PathBuf::from(&target_dir);
+
+    if mode == "cut" {
+        if is_workspace_root(&state, &source_canonical)? {
+            return Err("Cannot move a workspace root folder.".to_string());
+        }
+        let source_parent = source
+            .parent()
+            .ok_or_else(|| "Item has no parent folder.".to_string())?;
+        if source_parent
+            .canonicalize()
+            .map(|p| p == target_dir_canonical)
+            .unwrap_or(false)
+        {
+            return Ok(entry_from_path(&source, is_directory));
+        }
+        let target = target_dir_path.join(&name);
+        if target.exists() {
+            return Err("An item with that name already exists in the destination folder.".to_string());
+        }
+        if fs::rename(&source, &target).is_err() {
+            if is_directory {
+                copy_dir_recursive(&source, &target)?;
+                fs::remove_dir_all(&source).map_err(|err| err.to_string())?;
+            } else {
+                fs::copy(&source, &target).map_err(|err| err.to_string())?;
+                fs::remove_file(&source).map_err(|err| err.to_string())?;
+            }
+        }
+        emit_dirs_changed(&app, vec![source_parent, &target_dir_path], vec![source.clone(), target.clone()]);
+        Ok(entry_from_path(&target, is_directory))
+    } else {
+        let target = unique_copy_path(&target_dir_path, &name, is_directory);
+        if is_directory {
+            copy_dir_recursive(&source, &target)?;
+        } else {
+            fs::copy(&source, &target).map_err(|err| err.to_string())?;
+        }
+        emit_dirs_changed(&app, vec![&target_dir_path], vec![target.clone()]);
+        Ok(entry_from_path(&target, is_directory))
+    }
 }
 
 fn changed_dirs(events: &[DebouncedEvent]) -> Vec<String> {

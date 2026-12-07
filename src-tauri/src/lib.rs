@@ -1,5 +1,6 @@
 mod index_db;
 mod indexer;
+mod latex;
 mod notes;
 mod ocr;
 pub mod pdf_extract;
@@ -15,6 +16,7 @@ pub fn run() {
         .manage(workspace::WorkspaceState::default())
         .manage(state::StateStore::default())
         .manage(notes::NoteStore::default())
+        .manage(latex::LatexState::default())
         .manage(std::sync::Arc::new(indexer::IndexState::default()))
         .invoke_handler(tauri::generate_handler![
             state::get_recent_workspaces,
@@ -29,11 +31,18 @@ pub fn run() {
             workspace::close_workspace,
             workspace::open_file,
             workspace::save_new_note,
+            workspace::create_workspace_file,
+            workspace::create_workspace_dir,
+            workspace::rename_workspace_entry,
+            workspace::delete_workspace_entry,
+            workspace::duplicate_workspace_file,
+            workspace::paste_workspace_entry,
             workspace::list_dir,
             search::search_workspaces,
             indexer::start_search_index,
             indexer::prioritize_search_index,
             indexer::set_pdf_ocr,
+            latex::compile_latex,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");

@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import { FileTreeItem } from "@/components/workspace/FileTreeItem";
 import { useDirectoryEntries } from "@/hooks/useDirectoryEntries";
 import type { WorkspaceEntry } from "@/core/types";
@@ -6,10 +7,12 @@ type FileTreeProps = {
   path: string;
   depth?: number;
   selectedPath: string | null;
+  cutPath: string | null;
   onSelectFile: (file: WorkspaceEntry) => void;
+  onContextMenu: (event: MouseEvent, entry: WorkspaceEntry, isRoot: boolean) => void;
 };
 
-export function FileTree({ path, depth = 0, selectedPath, onSelectFile }: FileTreeProps) {
+export function FileTree({ path, depth = 0, selectedPath, cutPath, onSelectFile, onContextMenu }: FileTreeProps) {
   const { entries, error } = useDirectoryEntries(path);
 
   if (!entries) {
@@ -22,7 +25,15 @@ export function FileTree({ path, depth = 0, selectedPath, onSelectFile }: FileTr
   return (
     <ul className="tree">
       {entries.map((entry) => (
-        <FileTreeItem key={entry.path} entry={entry} depth={depth} selectedPath={selectedPath} onSelectFile={onSelectFile} />
+        <FileTreeItem
+          key={entry.path}
+          entry={entry}
+          depth={depth}
+          selectedPath={selectedPath}
+          cutPath={cutPath}
+          onSelectFile={onSelectFile}
+          onContextMenu={onContextMenu}
+        />
       ))}
     </ul>
   );
