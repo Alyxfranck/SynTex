@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SynTex — PDF Reader &amp; Markdown Workspace</title>
+    <title>SynTex — PDF Reader, Markdown &amp; LaTeX Workspace</title>
     <meta
       name="description"
-      content="SynTex is a fast, local desktop workspace for reading PDFs and writing Markdown notes side by side. Available for Windows, macOS, and Linux."
+      content="SynTex is a fast, local desktop workspace for reading PDFs and writing Markdown or LaTeX documents side by side. Available for Windows, macOS, and Linux."
     />
     <link rel="icon" type="image/png" href="./assets/icon.png" />
     <link rel="stylesheet" href="./styles.css" />
@@ -20,6 +20,8 @@
         </a>
         <nav class="nav" aria-label="Primary">
           <a href="#features">Features</a>
+          <a href="#architecture">Architecture</a>
+          <a href="#roadmap">Roadmap</a>
           <a href="#downloads">Downloads</a>
           <a href="https://github.com/Alyxfranck/SynTex" target="_blank" rel="noreferrer">GitHub</a>
         </nav>
@@ -30,11 +32,11 @@
       <section class="hero">
         <div class="container hero-inner">
           <p class="eyebrow" id="release-badge">Desktop App · Windows, macOS &amp; Linux</p>
-          <h1>Read PDFs and write Markdown, side by side.</h1>
+          <h1>Read PDFs and write Markdown or LaTeX, side by side.</h1>
           <p class="hero-copy">
             SynTex is a minimalist, local-first desktop workspace built with Tauri and Rust.
-            Open any folder, read PDFs in dark mode, take Markdown notes with math, and search
-            across every file — including scanned PDFs.
+            Open any folder, read PDFs in dark mode, write Markdown or compile LaTeX to PDF
+            with built-in Tectonic, and search across every file — including scanned PDFs.
           </p>
           <div class="hero-actions">
             <a
@@ -96,6 +98,13 @@
               </p>
             </article>
             <article class="card">
+              <h3>LaTeX Editor &amp; Tectonic</h3>
+              <p>
+                Edit <code>.tex</code> files with syntax highlighting, auto-compile on save,
+                and live split-view PDF refreshes powered by bundled Tectonic — no TeX Live setup.
+              </p>
+            </article>
+            <article class="card">
               <h3>Markdown &amp; Math Notes</h3>
               <p>
                 Write in a clean CodeMirror editor with live preview, KaTeX math rendering,
@@ -105,16 +114,82 @@
             <article class="card">
               <h3>Split View &amp; Workspaces</h3>
               <p>
-                Keep a PDF and your notes open side by side with a resizable divider.
+                Keep a PDF and your notes open side by side with a resizable divider and sidebar.
                 Open local folders safely with native dialogs and jump back into recent workspaces.
               </p>
             </article>
             <article class="card">
               <h3>Instant Search &amp; OCR</h3>
               <p>
-                Search file names, Markdown text, and PDF pages from a local SQLite index.
+                Search file names, Markdown, LaTeX, and PDF pages from a local SQLite index.
                 Supports phrases, regex, filters, and built-in Windows OCR for scanned PDFs.
               </p>
+            </article>
+            <article class="card">
+              <h3>Local &amp; Private</h3>
+              <p>
+                Your files stay on your machine with zero accounts or cloud sync required.
+                PDF parsing runs in an isolated helper process for safety and speed.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <p class="section-kicker">Architecture</p>
+            <h2>TypeScript UI, native Rust speed.</h2>
+            <p class="section-sub">
+              A React &amp; CodeMirror frontend connected over Tauri IPC to a native Rust backend
+              handling workspaces, SQLite search, PDFium, and Tectonic LaTeX builds.
+            </p>
+          </div>
+          <div class="architecture-frame">
+            <img
+              src="./assets/architecture.svg"
+              alt="SynTex architecture diagram showing the TypeScript/React frontend connected via Tauri IPC to the Rust backend with Tectonic, SQLite search, and PDFium"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section id="roadmap" class="section section-bordered">
+        <div class="container">
+          <div class="section-head">
+            <p class="section-kicker">Roadmap</p>
+            <h2>What we built and what is next.</h2>
+          </div>
+
+          <div class="roadmap-grid">
+            <article class="card roadmap-card">
+              <div class="download-card-head">
+                <h3>Done</h3>
+                <span class="pill pill-done">Shipped</span>
+              </div>
+              <ul class="roadmap-list done">
+                <li><strong>PDF Reader</strong> — bookmarks, zoom controls, reading positions, and dark mode</li>
+                <li><strong>Markdown Editor</strong> — live preview, KaTeX math, local images, and autosave</li>
+                <li><strong>LaTeX &amp; Tectonic</strong> — <code>.tex</code> syntax highlighting, cached compiles, error jump-to-line, and live split-view PDF refresh</li>
+                <li><strong>Workspaces &amp; Split View</strong> — resizable sidebar and panes, native folder picker, and recent workspaces</li>
+                <li><strong>Workspace Search &amp; OCR</strong> — local SQLite full-text search across notes, LaTeX, and PDFs (with Windows OCR)</li>
+              </ul>
+            </article>
+
+            <article class="card roadmap-card">
+              <div class="download-card-head">
+                <h3>Up Next</h3>
+                <span class="pill">Planned</span>
+              </div>
+              <ul class="roadmap-list">
+                <li><strong>Themes</strong> — customizable color themes alongside the default monochrome look</li>
+                <li><strong>Plugins</strong> — extension system for custom tools, commands, and workflows</li>
+                <li><strong>SyncTeX</strong> — click between a compiled PDF and the exact line in your <code>.tex</code> file</li>
+                <li><strong>PDF Annotations</strong> — highlights, comments, and drawings saved right to PDFs</li>
+                <li><strong>Cross-platform OCR</strong> — scanned PDF text recognition on macOS and Linux</li>
+              </ul>
             </article>
           </div>
         </div>
