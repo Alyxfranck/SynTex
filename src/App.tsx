@@ -11,7 +11,9 @@ import { TabBar } from "@/components/layout/TabBar";
 import { TitleBar } from "@/components/layout/TitleBar";
 import { MarkdownEditor } from "@/components/markdown/MarkdownEditor";
 import { LatexEditor } from "@/components/latex/LatexEditor";
+import type { LatexOutlineSidebarState } from "@/components/latex/LatexOutline";
 import { PdfViewer } from "@/components/pdf/PdfViewer";
+import { synctexInverse } from "@/platform/latex";
 import { WorkspaceChangesContext } from "@/hooks/useWorkspaceChanges";
 import { usePdfTheme } from "@/hooks/usePdfTheme";
 import { useSearchIndex } from "@/hooks/useSearchIndex";
@@ -36,10 +38,19 @@ function App() {
   const { tabs, activeTab, view, activate, focusPane, toggleSplitView, openFile: openTab, openFileBeside, newMarkdownTab, saveMarkdownDraft, closeTab, syncRenamedPath, closeDeletedPath, switchTab, updatePdfPosition, loadMarkdown, updateMarkdown, markMarkdownSaved } = useTabs();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [outline, setOutline] = useState<PdfOutlineSidebarState | null>(null);
+  const [latexOutline, setLatexOutline] = useState<LatexOutlineSidebarState | null>(null);
+  const [mainTexByWorkspace, setMainTexByWorkspace] = useState<Record<string, string>>(() => {
+    try {
+      const raw = window.localStorage.getItem("syntex.mainTexByWorkspace");
+      return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  });
   const [closeError, setCloseError] = useState("");
   const [closingWindow, setClosingWindow] = useState(false);
   const [splitPosition, setSplitPosition] = useState(50);
-  const [searchNavigation, setSearchNavigation] = useState<{ path: string; line: number | null; page: number | null; term: string | null; token: number } | null>(null);
+  const [searchNavigation, setSearchNavigation] = useState<{ path: string; line: number | null; page: number | null; term: string | null; synctex?: { x: number; y: number } | null; token: number } | null>(null);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [pdfReloadTokens, setPdfReloadTokens] = useState<Record<string, number>>({});
   const navigationToken = useRef(0);
@@ -150,19 +161,70 @@ function App() {
     setSearchFocusToken((token) => token + 1);
   }
 
+  function workspaceRootForPath(filePath: string): string | null {
+    const normalizedFile = normalizePath(filePath);
+    const matching = workspaces
+      .filter((workspace) => {
+        const root = normalizePath(workspace.path);
+        return normalizedFile === root || normalizedFile.startsWith(`${root}/`);
+      })
+      .sort((a, b) => normalizePath(b.path).length - normalizePath(a.path).length)[0];
+    return matching?.path ?? null;
+  }
+
   function currentWorkspaceDirectory() {
     const activePath = activeTab?.path;
     if (activePath) {
-      const normalizedFile = normalizePath(activePath);
-      const matching = workspaces
-        .filter((workspace) => {
-          const root = normalizePath(workspace.path);
-          return normalizedFile === root || normalizedFile.startsWith(`${root}/`);
-        })
-        .sort((a, b) => normalizePath(b.path).length - normalizePath(a.path).length)[0];
-      if (matching) return matching.path;
+      const match = workspaceRootForPath(activePath);
+      if (match) return match;
     }
     return workspaces[workspaces.length - 1]?.path ?? null;
+  }
+
+  function toggleMainTex(filePath: string) {
+    const root = workspaceRootForPath(filePath);
+    if (!root) return;
+    const key = normalizePath(root);
+    setMainTexByWorkspace((current) => {
+      const next = { ...current };
+      if (next[key] && normalizePath(next[key]) === normalizePath(filePath)) {
+        delete next[key];
+      } else {
+        next[key] = filePath;
+      }
+      try {
+        window.localStorage.setItem("syntex.mainTexByWorkspace", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors.
+      }
+      return next;
+    });
+  }
+
+  function mainTexForFile(filePath: string): string | null {
+    const root = workspaceRootForPath(filePath);
+    if (!root) return null;
+    return mainTexByWorkspace[normalizePath(root)] ?? null;
+  }
+
+  function handleSyncTexForward(pdfPath: string, page: number, x: number, y: number) {
+    const existing = tabs.find((tab) => tab.path && normalizePath(tab.path) === normalizePath(pdfPath));
+    const path = existing?.path ?? pdfPath;
+    const name = path.split(/[\\/]/).pop() ?? path;
+    setSearchNavigation({ path, line: null, page, term: null, synctex: { x, y }, token: ++navigationToken.current });
+    void openFileBeside({ name, path, kind: "pdf", isDirectory: false });
+  }
+
+  function handleSyncTexInverse(pdfPath: string, page: number, x: number, y: number) {
+    const main = mainTexForFile(pdfPath);
+    void synctexInverse(pdfPath, page, x, y, main).then((hit) => {
+      if (!hit) return;
+      const existing = tabs.find((tab) => tab.path && normalizePath(tab.path) === normalizePath(hit.texPath));
+      const path = existing?.path ?? hit.texPath;
+      const name = path.split(/[\\/]/).pop() ?? path;
+      setSearchNavigation({ path, line: hit.line, page: null, term: null, token: ++navigationToken.current });
+      void openFileBeside({ name, path, kind: "latex", isDirectory: false });
+    }).catch(() => {});
   }
 
   function createMarkdownNote() {
@@ -236,6 +298,9 @@ function App() {
             busy={busy}
             selectedPath={activeTab?.path ?? null}
             outline={activeTab?.kind === "pdf" && outline?.tabId === activeTab.id ? outline : null}
+            latexOutline={activeTab?.kind === "latex" && latexOutline?.tabId === activeTab.id ? latexOutline : null}
+            mainTexByWorkspace={mainTexByWorkspace}
+            onToggleMainTex={toggleMainTex}
             onSelectFile={(file) => void openTab(file)}
             onOpenFileBeside={(file) => void openFileBeside(file)}
             onEntryRenamed={syncRenamedPath}
@@ -283,19 +348,23 @@ function App() {
                     dark={pdfTheme === "dark"}
                     onPositionChange={(position) => updatePdfPosition(tab.id, position)}
                     onOutlineChange={setOutline}
-                    navigation={searchNavigation?.path === tab.path && searchNavigation.page !== null ? { page: searchNavigation.page, term: searchNavigation.term, token: searchNavigation.token } : null}
+                    navigation={searchNavigation?.path === tab.path && searchNavigation.page !== null ? { page: searchNavigation.page, term: searchNavigation.term, synctex: searchNavigation.synctex, token: searchNavigation.token } : null}
                     reloadToken={pdfReloadTokens[normalizePath(tab.path)] ?? 0}
+                    onSyncTexInverse={handleSyncTexInverse}
                   />
                 ) : tab.kind === "latex" ? (
                   <LatexEditor
                     tab={tab}
                     active={visible}
                     closing={closingWindow}
+                    workspaceMainTex={mainTexForFile(tab.path)}
                     onLoad={(text) => loadMarkdown(tab.id, text)}
                     onChange={(text) => updateMarkdown(tab.id, text)}
                     onSaved={(text) => markMarkdownSaved(tab.id, text)}
                     register={registerMarkdown}
                     onCompiled={handleLatexCompiled}
+                    onSyncTexForward={handleSyncTexForward}
+                    onOutlineChange={setLatexOutline}
                     navigation={searchNavigation?.path === tab.path && searchNavigation.line !== null ? { line: searchNavigation.line, token: searchNavigation.token } : null}
                   />
                 ) : (

@@ -4,11 +4,13 @@ import {
   ClipboardPaste,
   Columns2,
   Copy,
+  FileCode2,
   FilePlus,
   FolderOpen,
   FolderPlus,
   Link,
   Pencil,
+  Pin,
   Scissors,
   Trash2,
 } from "lucide-react";
@@ -30,6 +32,7 @@ export type FileClipboard = {
 
 export type WorkspaceActionDialog =
   | { kind: "new-file"; dir: string; dirName: string }
+  | { kind: "new-latex"; dir: string; dirName: string }
   | { kind: "new-folder"; dir: string; dirName: string }
   | { kind: "rename"; entry: WorkspaceEntry }
   | { kind: "delete"; entry: WorkspaceEntry };
@@ -37,10 +40,13 @@ export type WorkspaceActionDialog =
 type MenuProps = {
   target: ContextTarget;
   clipboard: FileClipboard | null;
+  isMainTex: boolean;
   onClose: () => void;
   onOpenBeside: (entry: WorkspaceEntry) => void;
   onNewFile: (dir: WorkspaceEntry) => void;
+  onNewLatex: (dir: WorkspaceEntry) => void;
   onNewFolder: (dir: WorkspaceEntry) => void;
+  onToggleMainTex: (entry: WorkspaceEntry) => void;
   onRename: (entry: WorkspaceEntry) => void;
   onDuplicate: (entry: WorkspaceEntry) => void;
   onCut: (entry: WorkspaceEntry) => void;
@@ -57,10 +63,13 @@ const revealLabel = isMac ? "Reveal in Finder" : "Reveal in Explorer";
 export function WorkspaceContextMenu({
   target,
   clipboard,
+  isMainTex,
   onClose,
   onOpenBeside,
   onNewFile,
+  onNewLatex,
   onNewFolder,
+  onToggleMainTex,
   onRename,
   onDuplicate,
   onCut,
@@ -139,6 +148,10 @@ export function WorkspaceContextMenu({
             <FilePlus size={14} />
             <span>New Note</span>
           </button>
+          <button role="menuitem" onClick={() => run(() => onNewLatex(entry))}>
+            <FileCode2 size={14} />
+            <span>New LaTeX File</span>
+          </button>
           <button role="menuitem" onClick={() => run(() => onNewFolder(entry))}>
             <FolderPlus size={14} />
             <span>New Folder</span>
@@ -191,6 +204,12 @@ export function WorkspaceContextMenu({
             <Columns2 size={14} />
             <span>Open in Split View</span>
           </button>
+          {entry.kind === "latex" && (
+            <button role="menuitem" onClick={() => run(() => onToggleMainTex(entry))}>
+              <Pin size={14} />
+              <span>{isMainTex ? "Clear Main .tex File" : "Set as Main .tex File"}</span>
+            </button>
+          )}
           <div className="context-menu-sep" role="separator" />
           <button role="menuitem" onClick={() => run(() => onRename(entry))}>
             <Pencil size={14} />
@@ -282,11 +301,13 @@ export function WorkspaceActionPopover({
   const title =
     dialog.kind === "new-file"
       ? `New Note in ${dialog.dirName}`
-      : dialog.kind === "new-folder"
-        ? `New Folder in ${dialog.dirName}`
-        : dialog.kind === "rename"
-          ? `Rename ${dialog.entry.isDirectory ? "Folder" : "File"}`
-          : `Delete ${dialog.entry.isDirectory ? "Folder" : "File"}`;
+      : dialog.kind === "new-latex"
+        ? `New LaTeX File in ${dialog.dirName}`
+        : dialog.kind === "new-folder"
+          ? `New Folder in ${dialog.dirName}`
+          : dialog.kind === "rename"
+            ? `Rename ${dialog.entry.isDirectory ? "Folder" : "File"}`
+            : `Delete ${dialog.entry.isDirectory ? "Folder" : "File"}`;
 
   const submitLabel =
     dialog.kind === "delete"
@@ -316,7 +337,15 @@ export function WorkspaceActionPopover({
             className="popover-input"
             value={value}
             disabled={busy}
-            placeholder={dialog.kind === "new-file" ? "notes.md" : dialog.kind === "new-folder" ? "Folder name" : "New name"}
+            placeholder={
+              dialog.kind === "new-file"
+                ? "notes.md"
+                : dialog.kind === "new-latex"
+                  ? "paper.tex"
+                  : dialog.kind === "new-folder"
+                    ? "Folder name"
+                    : "New name"
+            }
             onChange={(event) => setValue(event.target.value)}
           />
         )}

@@ -11,7 +11,8 @@ import {
 } from "@/components/workspace/WorkspaceContextMenu";
 import { FileIcon } from "@/components/workspace/FileIcon";
 import { PdfBookmarks } from "@/components/pdf/PdfBookmarks";
-import { errorMessage } from "@/lib/files";
+import { LatexOutline, type LatexOutlineSidebarState } from "@/components/latex/LatexOutline";
+import { errorMessage, normalizePath } from "@/lib/files";
 import {
   createWorkspaceDir,
   createWorkspaceFile,
@@ -36,6 +37,9 @@ type SidebarProps = {
   onEntryDeleted: (deletedPath: string, isDirectory: boolean) => void;
   onRemoveWorkspace: (workspace: Workspace) => void;
   outline: PdfOutlineSidebarState | null;
+  latexOutline: LatexOutlineSidebarState | null;
+  mainTexByWorkspace: Record<string, string>;
+  onToggleMainTex: (filePath: string) => void;
   tabs: Tab[];
   activeId: string | null;
   onActivateTab: (id: string) => void;
@@ -60,6 +64,9 @@ export function Sidebar({
   onEntryDeleted,
   onRemoveWorkspace,
   outline,
+  latexOutline,
+  mainTexByWorkspace,
+  onToggleMainTex,
   tabs,
   activeId,
   onActivateTab,
@@ -117,6 +124,12 @@ export function Sidebar({
     try {
       if (dialog.kind === "new-file") {
         const created = await createWorkspaceFile(dialog.dir, rawName);
+        setDialog(null);
+        onSelectFile(created);
+      } else if (dialog.kind === "new-latex") {
+        const trimmed = rawName.trim();
+        const texName = trimmed.toLowerCase().endsWith(".tex") ? trimmed : `${trimmed}.tex`;
+        const created = await createWorkspaceFile(dialog.dir, texName);
         setDialog(null);
         onSelectFile(created);
       } else if (dialog.kind === "new-folder") {
@@ -199,6 +212,7 @@ export function Sidebar({
           </div>
         )}
         {outline && <PdfBookmarks key={outline.tabId} outline={outline} />}
+        {!outline && latexOutline && <LatexOutline key={latexOutline.tabId} outline={latexOutline} />}
       </div>
       <div className="sidebar-view" hidden={panel !== "search"}>
         <WorkspaceSearch
@@ -234,10 +248,15 @@ export function Sidebar({
         <WorkspaceContextMenu
           target={contextTarget}
           clipboard={clipboard}
+          isMainTex={Object.values(mainTexByWorkspace).some(
+            (p) => normalizePath(p) === normalizePath(contextTarget.entry.path),
+          )}
           onClose={() => setContextTarget(null)}
           onOpenBeside={onOpenFileBeside}
           onNewFile={(dir) => openDialog({ kind: "new-file", dir: dir.path, dirName: dir.name })}
+          onNewLatex={(dir) => openDialog({ kind: "new-latex", dir: dir.path, dirName: dir.name })}
           onNewFolder={(dir) => openDialog({ kind: "new-folder", dir: dir.path, dirName: dir.name })}
+          onToggleMainTex={(entry) => onToggleMainTex(entry.path)}
           onRename={(entry) => openDialog({ kind: "rename", entry })}
           onDuplicate={(entry) => void runDirectAction(async () => { await duplicateWorkspaceFile(entry.path); })}
           onCut={(entry) => setClipboard({ path: entry.path, name: entry.name, isDirectory: entry.isDirectory, mode: "cut" })}

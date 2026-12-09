@@ -427,3 +427,28 @@ button { font: inherit; }
 .latex-diag-line { flex: none; padding: 1px 5px; border-radius: 3px; background: var(--bg-4); color: var(--text-1); font-family: monospace; font-size: 10px; }
 .latex-diag-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .latex-raw-log { margin: 0; padding: 8px; border-radius: 4px; background: var(--bg-0); color: var(--text-3); font-family: monospace; font-size: 11px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.latex-log-header { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; border-bottom: 1px solid var(--line); color: var(--text-2); font-size: 11px; }
+.latex-log-header button { padding: 2px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); color: var(--text-2); font-size: 11px; cursor: pointer; }
+.latex-log-header button:hover { background: var(--bg-hover); color: var(--text-1); }
+.latex-diagnostic-loc { flex: none; padding: 1px 5px; border-radius: 3px; background: var(--bg-4); color: var(--text-1); font-family: monospace; font-size: 10px; }
+.latex-diagnostic-msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar-divider { width: 1px; height: 14px; margin: 0 3px; background: var(--line-hover); flex-shrink: 0; }
+.latex-root-badge { margin-right: 8px; padding: 1px 6px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); color: var(--text-2); font-size: 10px; }
+.latex-log-btn { position: relative; }
+.latex-log-dot { position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--text-1); pointer-events: none; }
+
+/* CodeMirror autocomplete & lint styling (monochrome) */
+.cm-tooltip { border: 1px solid var(--line-hover) !important; border-radius: 6px !important; background: var(--bg-2) !important; color: var(--text-1) !important; box-shadow: 0 10px 24px rgba(0, 0, 0, .65); font-size: 12px; }
+.cm-tooltip-autocomplete > ul { padding: 4px !important; font-family: inherit !important; }
+.cm-tooltip-autocomplete > ul > li { padding: 4px 8px !important; border-radius: 4px; color: var(--text-2); }
+.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--bg-hover) !important; color: var(--text-1) !important; }
+.cm-completionDetail { margin-left: 8px; color: var(--text-3); font-style: normal !important; font-size: 11px; }
+.cm-completionInfo { padding: 6px 10px !important; color: var(--text-2); font-size: 11px; max-width: 280px; }
+.cm-diagnostic-error { border-left: 3px solid #ff6b6b !important; padding: 4px 8px !important; }
+.cm-diagnostic-warning { border-left: 3px solid #e5c07b !important; padding: 4px 8px !important; }
+.cm-lintRange-error { background-image: none !important; text-decoration: underline wavy #ff6b6b; text-underline-offset: 2px; }
+.cm-lintRange-warning { background-image: none !important; text-decoration: underline wavy #e5c07b; text-underline-offset: 2px; }
+
+/* SyncTeX forward jump flash marker on PDF pages */
+.synctex-flash { position: absolute; left: 0; right: 0; height: 22px; z-index: 6; pointer-events: none; background: rgba(255, 255, 255, .22); border-top: 1px solid rgba(255, 255, 255, .6); border-bottom: 1px solid rgba(255, 255, 255, .6); animation: synctex-fade 1.4s ease forwards; }
+@keyframes synctex-fade { 0% { opacity: 1; } 60% { opacity: .85; } 100% { opacity: 0; } }

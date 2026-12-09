@@ -18,13 +18,17 @@ type PdfViewerProps = {
   dark: boolean;
   onPositionChange: (position: PdfPosition) => void;
   onOutlineChange: (outline: PdfOutlineSidebarState) => void;
-  /** Page to show, for example from a search result; each new `token` is one request. */
-  navigation: { page: number; term: string | null; token: number } | null;
+  /** Page to show, for example from a search result or SyncTeX jump; each new `token` is one request. */
+  navigation: { page: number; term: string | null; synctex?: { x: number; y: number } | null; token: number } | null;
   /** Incrementing this reloads the PDF bytes from disk (e.g. after a LaTeX compile). */
   reloadToken?: number;
+  /** Called when the user double-clicks a PDF page to jump back to the `.tex` source via SyncTeX. */
+  onSyncTexInverse?: (pdfPath: string, page: number, x: number, y: number) => void;
 };
 
-export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange, navigation, reloadToken = 0 }: PdfViewerProps) {
+const CSS_UNITS = 96 / 72;
+
+export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutlineChange, navigation, reloadToken = 0, onSyncTexInverse }: PdfViewerProps) {
   const container = useRef<HTMLDivElement>(null);
   const viewer = useRef<HTMLDivElement>(null);
   const { doc, error } = usePdfDocument(tab.path, reloadToken);
@@ -55,7 +59,21 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
     goToPage(navigation.page);
     // The search starts at the page we just went to, so the highlighted match is on that page.
     if (navigation.term) find(navigation.term);
-  }, [ready, navigation, goToPage, find]);
+    if (navigation.synctex && viewer.current) {
+      const { y } = navigation.synctex;
+      const targetPage = navigation.page;
+      const timer = window.setTimeout(() => {
+        const pageEl = viewer.current?.querySelector<HTMLElement>(`.page[data-page-number="${targetPage}"]`);
+        if (!pageEl) return;
+        const marker = document.createElement("div");
+        marker.className = "synctex-flash";
+        marker.style.top = `${Math.max(0, y * scale * CSS_UNITS - 10)}px`;
+        pageEl.appendChild(marker);
+        window.setTimeout(() => marker.remove(), 1400);
+      }, 80);
+      return () => window.clearTimeout(timer);
+    }
+  }, [ready, navigation, goToPage, find, scale]);
 
   const navigateBookmark = useCallback((item: PdfOutlineItem) => {
     setBookmarkError("");
@@ -138,7 +156,24 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
         </div>
       </header>
       <div className={`document-area ${dark ? "pdf-dark" : ""} ${ready || hasLoadedOnce ? "ready" : ""}`}>
-        <div className="viewer-container" ref={container} tabIndex={0} aria-label="PDF pages">
+        <div
+          className="viewer-container"
+          ref={container}
+          tabIndex={0}
+          aria-label="PDF pages"
+          onDoubleClick={(event) => {
+            if (!onSyncTexInverse || !ready) return;
+            const target = event.target instanceof HTMLElement ? event.target : null;
+            const pageEl = target?.closest<HTMLElement>(".page[data-page-number]");
+            if (!pageEl) return;
+            const pageNum = Number.parseInt(pageEl.dataset.pageNumber ?? "", 10);
+            if (!Number.isFinite(pageNum) || pageNum < 1) return;
+            const rect = pageEl.getBoundingClientRect();
+            const pdfX = (event.clientX - rect.left) / (scale * CSS_UNITS);
+            const pdfY = (event.clientY - rect.top) / (scale * CSS_UNITS);
+            onSyncTexInverse(tab.path, pageNum, pdfX, pdfY);
+          }}
+        >
           <div className="pdfViewer" ref={viewer} />
         </div>
         {error ? (

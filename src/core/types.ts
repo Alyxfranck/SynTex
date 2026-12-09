@@ -193,6 +193,43 @@ export type LatexTab = BaseTab & {
   mtime: number | null;
 };
 
+export type SyncTexForwardResult = {
+  page: number;
+  x: number;
+  y: number;
+};
+
+export type SyncTexInverseResult = {
+  texPath: string;
+  line: number;
+};
+
+export type LatexCitation = {
+  key: string;
+  title: string;
+  author: string;
+  year: string;
+};
+
+export type LatexLabel = {
+  name: string;
+  file: string;
+  line: number;
+};
+
+export type LatexReferences = {
+  citations: LatexCitation[];
+  labels: LatexLabel[];
+};
+
+export type LatexOutlineItem = {
+  id: string;
+  title: string;
+  line: number;
+  level: number;
+  children: LatexOutlineItem[];
+};
+
 export type Tab = PdfTab | MarkdownTab | LatexTab;
 
 // ---------- Panes (split view) ----------
