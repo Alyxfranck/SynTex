@@ -22,6 +22,13 @@ const PLATFORMS = {
     to: "tectonic.exe",
     sha256: "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f",
   },
+  // Runs cleanly on Windows 11 ARM64 via Prism emulation.
+  "win32-arm64": {
+    asset: "tectonic-0.17.0-x86_64-pc-windows-msvc.zip",
+    from: "tectonic.exe",
+    to: "tectonic.exe",
+    sha256: "f61ce51f0b0ade1015b7de7ef368541c5424e9756ecbd0d7af97d6d48030845f",
+  },
   "darwin-arm64": {
     asset: "tectonic-0.17.0-aarch64-apple-darwin.tar.gz",
     from: "tectonic",
@@ -34,11 +41,12 @@ const PLATFORMS = {
     to: "tectonic",
     sha256: "7c90ef5b6ddb1eb1937e4337add5237b79338e4b9676459fa91187d24d6cdf80",
   },
+  // Statically linked musl build works across Linux distros regardless of glibc/libicu versions.
   "linux-x64": {
-    asset: "tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz",
+    asset: "tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz",
     from: "tectonic",
     to: "tectonic",
-    sha256: "1a715688baf591e650c8aeb160ae934e181685eecbb38b317de30b269ac5d606",
+    sha256: "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7",
   },
   "linux-arm64": {
     asset: "tectonic-0.17.0-aarch64-unknown-linux-musl.tar.gz",
@@ -57,7 +65,23 @@ function fail(message) {
   process.exit(1);
 }
 
-const key = `${process.platform}-${process.arch}`;
+function resolveTargetPlatform() {
+  const raw = (process.env.TAURI_ENV_PLATFORM || process.platform).toLowerCase();
+  if (raw === "windows" || raw === "win32") return "win32";
+  if (raw === "macos" || raw === "darwin") return "darwin";
+  if (raw === "linux") return "linux";
+  return raw;
+}
+
+function resolveTargetArch() {
+  const raw = (process.env.TAURI_ENV_ARCH || process.arch).toLowerCase();
+  if (raw === "x86_64" || raw === "x64" || raw === "amd64") return "x64";
+  if (raw === "aarch64" || raw === "arm64") return "arm64";
+  return raw;
+}
+
+const targetPlatform = resolveTargetPlatform();
+const key = `${targetPlatform}-${resolveTargetArch()}`;
 const platform = PLATFORMS[key];
 if (!platform) fail(`no Tectonic build is pinned for ${key}. Supported: ${Object.keys(PLATFORMS).join(", ")}.`);
 
@@ -89,7 +113,7 @@ try {
 
   mkdirSync(resources, { recursive: true });
   cpSync(join(work, platform.from), targetPath);
-  if (process.platform !== "win32") chmodSync(targetPath, 0o755);
+  if (targetPlatform !== "win32" && process.platform !== "win32") chmodSync(targetPath, 0o755);
 
   writeFileSync(versionFile, `${VERSION} ${key}\n`);
   console.log(`fetch-tectonic: installed ${platform.to} (${VERSION}) in src-tauri/resources.`);

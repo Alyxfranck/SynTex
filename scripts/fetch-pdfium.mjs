@@ -35,7 +35,22 @@ function fail(message) {
   process.exit(1);
 }
 
-const key = `${process.platform}-${process.arch}`;
+function resolveTargetPlatform() {
+  const raw = (process.env.TAURI_ENV_PLATFORM || process.platform).toLowerCase();
+  if (raw === "windows" || raw === "win32") return "win32";
+  if (raw === "macos" || raw === "darwin") return "darwin";
+  if (raw === "linux") return "linux";
+  return raw;
+}
+
+function resolveTargetArch() {
+  const raw = (process.env.TAURI_ENV_ARCH || process.arch).toLowerCase();
+  if (raw === "x86_64" || raw === "x64" || raw === "amd64") return "x64";
+  if (raw === "aarch64" || raw === "arm64") return "arm64";
+  return raw;
+}
+
+const key = `${resolveTargetPlatform()}-${resolveTargetArch()}`;
 const platform = PLATFORMS[key];
 if (!platform) fail(`no PDFium build is pinned for ${key}. Supported: ${Object.keys(PLATFORMS).join(", ")}.`);
 

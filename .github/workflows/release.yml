@@ -23,6 +23,8 @@ jobs:
             target: x86_64-apple-darwin
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+          - platform: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
 
     runs-on: ${{ matrix.platform }}
 
@@ -51,13 +53,27 @@ jobs:
           workspaces: "./src-tauri -> target"
 
       - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Install frontend dependencies
         run: pnpm install
+
+      - name: Fetch and smoke-test PDFium and Tectonic
+        run: |
+          pnpm fetch:pdfium
+          pnpm fetch:tectonic
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            ./src-tauri/resources/tectonic.exe --version
+          else
+            ./src-tauri/resources/tectonic --version
+          fi
+        shell: bash
+
+      - name: Run Rust tests (verifies PDFium, SQLite, LaTeX)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
 
       - name: Build and upload Tauri installers
         uses: tauri-apps/tauri-action@v0
@@ -71,7 +87,7 @@ jobs:
             Pick the installer for your operating system below:
             - **Windows**: `.exe` (recommended) or `.msi`
             - **macOS**: `aarch64.dmg` (Apple Silicon) or `x64.dmg` (Intel)
-            - **Linux**: `.AppImage` or `.deb`
+            - **Linux**: `.AppImage` or `.deb` (`amd64` / `arm64`)
           releaseDraft: true
           prerelease: false
           args: --target ${{ matrix.target }}
