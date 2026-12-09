@@ -580,7 +580,7 @@ pub async fn create_workspace_file(
     {
         return Err("Create a .md, .markdown, .txt, or .tex file.".to_string());
     }
-    OpenOptions::new()
+    let mut file = OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(&path)
@@ -591,6 +591,17 @@ pub async fn create_workspace_file(
                 err.to_string()
             }
         })?;
+    if path.extension().and_then(|ext| ext.to_str()).is_some_and(|ext| ext.eq_ignore_ascii_case("tex")) {
+        let title = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().replace('_', " "))
+            .unwrap_or_else(|| "Untitled".to_string());
+        let template = format!(
+            "\\documentclass{{article}}\n\\usepackage[utf8]{{inputenc}}\n\\usepackage{{amsmath,amssymb}}\n\n\\title{{{title}}}\n\\date{{}}\n\n\\begin{{document}}\n\\maketitle\n\n\\section{{Introduction}}\n\n\\end{{document}}\n"
+        );
+        let _ = file.write_all(template.as_bytes());
+    }
+    drop(file);
     emit_dirs_changed(&app, vec![Path::new(&dir)], vec![path.clone()]);
     Ok(entry_from_path(&path, false))
 }

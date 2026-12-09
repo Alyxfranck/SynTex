@@ -43,6 +43,11 @@ pub fn run() {
             indexer::prioritize_search_index,
             indexer::set_pdf_ocr,
             latex::compile_latex,
+            latex::synctex_forward,
+            latex::synctex_inverse,
+            latex::scan_latex_references,
+            latex::clear_latex_cache,
+            latex::export_latex_pdf,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Tauri application");
