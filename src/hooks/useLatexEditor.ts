@@ -6,6 +6,7 @@ import { StreamLanguage, defaultHighlightStyle, syntaxHighlighting } from "@code
 import { acceptCompletion, autocompletion, snippetCompletion, type Completion, type CompletionContext, type CompletionResult } from "@codemirror/autocomplete";
 import { setDiagnostics, type Diagnostic } from "@codemirror/lint";
 import katex from "katex";
+import { editorSearchExtension } from "@/lib/editorSearch";
 import type { LatexDiagnostic, LatexReferences } from "@/core/types";
 
 type LatexState = {
@@ -295,6 +296,7 @@ export function useLatexEditor(
           history(),
           keymap.of([{ key: "Tab", run: acceptCompletion }, ...defaultKeymap, ...historyKeymap]),
           latexLanguage,
+          editorSearchExtension,
           syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           autocompletion({
             override: [createLatexCompletionSource(referencesRef)],

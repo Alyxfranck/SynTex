@@ -356,6 +356,7 @@ function App() {
                   <LatexEditor
                     tab={tab}
                     active={visible}
+                    focused={tab.id === activeTab?.id}
                     closing={closingWindow}
                     workspaceMainTex={mainTexForFile(tab.path)}
                     onLoad={(text) => loadMarkdown(tab.id, text)}
@@ -371,6 +372,7 @@ function App() {
                   <MarkdownEditor
                     tab={tab}
                     active={visible}
+                    focused={tab.id === activeTab?.id}
                     closing={closingWindow}
                     onLoad={(text) => loadMarkdown(tab.id, text)}
                     onChange={(text) => updateMarkdown(tab.id, text)}

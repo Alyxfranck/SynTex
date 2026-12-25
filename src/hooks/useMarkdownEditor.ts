@@ -3,6 +3,7 @@ import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { editorSearchExtension } from "@/lib/editorSearch";
 import { markdownPreview } from "@/lib/markdownPreview";
 
 export function useMarkdownEditor(
@@ -31,6 +32,7 @@ export function useMarkdownEditor(
           markdown({ base: markdownLanguage }),
           EditorState.readOnly.of(readOnly),
           EditorView.editable.of(!readOnly),
+          editorSearchExtension,
           markdownPreview(path, readOnly),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) changeRef.current(update.state.sliceDoc());

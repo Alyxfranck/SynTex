@@ -18,17 +18,20 @@ import {
 } from "lucide-react";
 import type { EditorView } from "@codemirror/view";
 import "katex/dist/katex.min.css";
+import { FindBar } from "@/components/layout/FindBar";
 import type { LatexCompileResult, LatexDiagnostic, LatexReferences, LatexTab } from "@/core/types";
 import type { LatexOutlineSidebarState } from "@/components/latex/LatexOutline";
 import { errorMessage } from "@/lib/files";
 import { parseLatexOutline, parseTexRootDirective, resolveRelativeTexPath } from "@/lib/latexOutline";
 import { clearLatexCache, compileLatex, exportLatexPdf, scanLatexReferences, synctexForward } from "@/platform/latex";
+import { useEditorFind } from "@/hooks/useEditorFind";
 import { useLatexEditor } from "@/hooks/useLatexEditor";
 import { useMarkdownDocument, type MarkdownHandle } from "@/hooks/useMarkdownDocument";
 
 type Props = {
   tab: LatexTab;
   active: boolean;
+  focused: boolean;
   closing: boolean;
   /** Optional workspace-level main .tex file chosen by the user. */
   workspaceMainTex: string | null;
@@ -78,6 +81,7 @@ function LatexSurface({
 export function LatexEditor({
   tab,
   active,
+  focused,
   closing,
   workspaceMainTex,
   onLoad,
@@ -100,6 +104,7 @@ export function LatexEditor({
   const [references, setReferences] = useState<LatexReferences>({ citations: [], labels: [] });
 
   const editor = useRef<EditorView | null>(null);
+  const find = useEditorFind(editor, focused, String(tab.content.length));
   const lastNavigation = useRef<number | null>(null);
   const compileSeq = useRef(0);
   const onCompiledRef = useRef(onCompiled);
@@ -417,20 +422,23 @@ export function LatexEditor({
         </div>
       )}
 
-      <div className="markdown-surface">
-        {document && (
-          <LatexSurface
-            key={`${tab.path}:${document.revision}`}
-            text={document.text}
-            separator={document.separator}
-            onChange={edit}
-            editorRef={editor}
-            diagnostics={result?.diagnostics ?? []}
-            references={references}
-            mathPreview={mathPreview}
-            onCursorLineChange={setCursorLine}
-          />
-        )}
+      <div className="markdown-body">
+        <FindBar {...find} />
+        <div className="markdown-surface">
+          {document && (
+            <LatexSurface
+              key={`${tab.path}:${document.revision}`}
+              text={document.text}
+              separator={document.separator}
+              onChange={edit}
+              editorRef={editor}
+              diagnostics={result?.diagnostics ?? []}
+              references={references}
+              mathPreview={mathPreview}
+              onCursorLineChange={setCursorLine}
+            />
+          )}
+        </div>
       </div>
 
       {showLog && (

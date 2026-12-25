@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 import "pdfjs-dist/web/pdf_viewer.css";
+import { FindBar } from "@/components/layout/FindBar";
 import { Button } from "@/components/ui/button";
 import { usePdfDocument } from "@/hooks/usePdfDocument";
 import { usePdfOutline, type PdfOutlineSidebarState } from "@/hooks/usePdfOutline";
@@ -33,7 +34,7 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
   const viewer = useRef<HTMLDivElement>(null);
   const { doc, error } = usePdfDocument(tab.path, reloadToken);
   const outline = usePdfOutline(doc);
-  const { page, numPages, scale, ready, goToPage, find, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
+  const { page, numPages, scale, ready, goToPage, find, findAgain, clearFind, findMatches, goToDestination, zoomIn, zoomOut, resetZoom } = usePdfViewer({
     doc,
     container,
     viewer,
@@ -43,6 +44,10 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
   const [pageText, setPageText] = useState("1");
   const [bookmarkError, setBookmarkError] = useState("");
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findFocusToken, setFindFocusToken] = useState(0);
+  const [findQuery, setFindQuery] = useState("");
+  const [findCaseSensitive, setFindCaseSensitive] = useState(false);
   const handledNavigation = useRef<number | null>(null);
 
   useEffect(() => {
@@ -103,8 +108,29 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
 
   useEffect(() => setPageText(String(page)), [page]);
 
+  const openFind = useCallback(() => {
+    const selected = window.getSelection()?.toString().trim();
+    if (selected && !selected.includes("\n") && selected.length <= 120) {
+      setFindQuery(selected);
+    }
+    setFindOpen(true);
+    setFindFocusToken((token) => token + 1);
+  }, []);
+
+  const closeFind = useCallback(() => {
+    setFindOpen(false);
+    clearFind();
+    container.current?.focus();
+  }, [clearFind]);
+
+  useEffect(() => {
+    if (!findOpen || !ready) return;
+    find(findQuery, findCaseSensitive);
+  }, [findOpen, ready, findQuery, findCaseSensitive, find]);
+
   useShortcuts(
     [
+      { key: "f", action: openFind },
       { key: "=", action: zoomIn },
       { key: "+", shift: true, action: zoomIn },
       { key: "-", action: zoomOut },
@@ -156,6 +182,19 @@ export function PdfViewer({ tab, active, focused, dark, onPositionChange, onOutl
         </div>
       </header>
       <div className={`document-area ${dark ? "pdf-dark" : ""} ${ready || hasLoadedOnce ? "ready" : ""}`}>
+        <FindBar
+          open={findOpen}
+          focusToken={findFocusToken}
+          query={findQuery}
+          caseSensitive={findCaseSensitive}
+          current={findMatches.current}
+          total={findMatches.total}
+          onQueryChange={setFindQuery}
+          onToggleCaseSensitive={() => setFindCaseSensitive((v) => !v)}
+          onNext={() => findAgain(findQuery, findCaseSensitive, false)}
+          onPrevious={() => findAgain(findQuery, findCaseSensitive, true)}
+          onClose={closeFind}
+        />
         <div
           className="viewer-container"
           ref={container}

@@ -372,6 +372,7 @@ button { font: inherit; }
 .markdown-error button { padding: 4px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); color: var(--text-1); cursor: pointer; }
 .markdown-error button:hover { background: var(--bg-hover); }
 .markdown-editor { flex: 1; min-height: 0; }
+.markdown-body { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .markdown-surface { display: flex; flex: 1; min-height: 0; }
 .markdown-surface[hidden] { display: none; }
 .markdown-editor .cm-editor { height: 100%; color: var(--text-1); font-family: "SF Pro Text", sans-serif; font-size: 14px; }
@@ -452,3 +453,18 @@ button { font: inherit; }
 /* SyncTeX forward jump flash marker on PDF pages */
 .synctex-flash { position: absolute; left: 0; right: 0; height: 22px; z-index: 6; pointer-events: none; background: rgba(255, 255, 255, .22); border-top: 1px solid rgba(255, 255, 255, .6); border-bottom: 1px solid rgba(255, 255, 255, .6); animation: synctex-fade 1.4s ease forwards; }
 @keyframes synctex-fade { 0% { opacity: 1; } 60% { opacity: .85; } 100% { opacity: 0; } }
+
+/* ---------- In-document Find Bar (Ctrl+F) ---------- */
+.find-bar { position: absolute; top: 10px; right: 16px; z-index: 25; display: flex; align-items: center; gap: 4px; padding: 5px 6px; border: 1px solid var(--line-hover); border-radius: 6px; background: var(--bg-2); box-shadow: 0 8px 24px rgba(0, 0, 0, .65); }
+.find-bar-input-wrap { display: flex; align-items: center; gap: 2px; padding: 2px 3px 2px 8px; border: 1px solid var(--line-hover); border-radius: 4px; background: var(--bg-3); }
+.find-bar-input-wrap:focus-within { border-color: var(--text-2); }
+.find-bar-input { width: 170px; height: 22px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text-1); font: inherit; font-size: 12px; }
+.find-bar-input::placeholder { color: var(--text-3); }
+.find-bar-toggle, .find-bar-btn { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--text-3); cursor: pointer; }
+.find-bar-toggle:hover, .find-bar-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-1); }
+.find-bar-toggle[aria-pressed="true"] { border-color: var(--line-hover); background: var(--bg-active); color: var(--text-1); }
+.find-bar-btn:disabled { opacity: .35; cursor: default; }
+.find-bar-count { min-width: 44px; padding: 0 4px; color: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
+.find-bar-count.empty { color: var(--text-3); }
+.cm-find-match { background: rgba(255, 255, 255, .2); border-radius: 2px; }
+.cm-find-match-current { background: var(--text-1); color: var(--bg-0); border-radius: 2px; }

@@ -30,6 +30,7 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
   const eventBusRef = useRef<EventBus | null>(null);
   const [page, setPage] = useState(1);
   const [scale, setScale] = useState(1);
+  const [findMatches, setFindMatches] = useState({ current: 0, total: 0 });
   /** True once the saved position is restored and the page you land on is drawn. */
   const [ready, setReady] = useState(false);
   const initialRef = useRef(initialPosition);
@@ -64,6 +65,13 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     viewerRef.current = viewer;
     linkServiceRef.current = linkService;
     eventBusRef.current = eventBus;
+    setFindMatches({ current: 0, total: 0 });
+
+    const onMatchesCount = (event: { matchesCount?: { current: number; total: number } }) => {
+      if (event.matchesCount) setFindMatches({ current: event.matchesCount.current, total: event.matchesCount.total });
+    };
+    eventBus.on("updatefindmatchescount", onMatchesCount);
+    eventBus.on("updatefindcontrolstate", onMatchesCount);
 
     // Nothing is reported until the saved position has been restored, so the
     // intermediate scroll positions during loading never overwrite it.
@@ -194,17 +202,41 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
   }, []);
 
   /** Highlights `query` in the document and scrolls to its first match from the current page on. */
-  const find = useCallback((query: string) => {
+  const find = useCallback((query: string, caseSensitive = false) => {
+    if (!query) {
+      setFindMatches({ current: 0, total: 0 });
+      eventBusRef.current?.dispatch("findbarclose", { source: viewerRef.current });
+      return;
+    }
     eventBusRef.current?.dispatch("find", {
       source: viewerRef.current,
       type: "",
       query,
-      caseSensitive: false,
+      caseSensitive,
       entireWord: false,
       highlightAll: true,
       findPrevious: false,
       matchDiacritics: false,
     });
+  }, []);
+
+  const findAgain = useCallback((query: string, caseSensitive: boolean, findPrevious: boolean) => {
+    if (!query) return;
+    eventBusRef.current?.dispatch("find", {
+      source: viewerRef.current,
+      type: "again",
+      query,
+      caseSensitive,
+      entireWord: false,
+      highlightAll: true,
+      findPrevious,
+      matchDiacritics: false,
+    });
+  }, []);
+
+  const clearFind = useCallback(() => {
+    setFindMatches({ current: 0, total: 0 });
+    eventBusRef.current?.dispatch("findbarclose", { source: viewerRef.current });
   }, []);
 
   const goToDestination = useCallback(async (destination: string | unknown[]) => {
@@ -218,5 +250,5 @@ export function usePdfViewer({ doc, container, viewer: viewerElement, initialPos
     if (viewerRef.current) viewerRef.current.currentScaleValue = DEFAULT_SCALE;
   }, []);
 
-  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, find, goToDestination, zoomIn, zoomOut, resetZoom };
+  return { page, numPages: doc?.numPages ?? 0, scale, ready, goToPage, find, findAgain, clearFind, findMatches, goToDestination, zoomIn, zoomOut, resetZoom };
 }

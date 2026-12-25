@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bold, Code, Eye, Heading2, Italic, List, ListOrdered, Pencil, Quote } from "lucide-react";
 import type { EditorView } from "@codemirror/view";
 import "katex/dist/katex.min.css";
+import { FindBar } from "@/components/layout/FindBar";
 import type { MarkdownTab } from "@/core/types";
 import { errorMessage } from "@/lib/files";
+import { useEditorFind } from "@/hooks/useEditorFind";
 import { useMarkdownDocument, type MarkdownHandle } from "@/hooks/useMarkdownDocument";
 import { useMarkdownEditor } from "@/hooks/useMarkdownEditor";
 
 type Props = {
   tab: MarkdownTab;
   active: boolean;
+  focused: boolean;
   closing: boolean;
   onLoad: (text: string) => void;
   onChange: (text: string) => void;
@@ -47,10 +50,14 @@ export function MarkdownEditor(props: Props) {
   return <DraftMarkdownEditor {...props} />;
 }
 
-function FileMarkdownEditor({ tab, active, closing, onLoad, onChange, onSaved, register, navigation }: FileProps) {
+function FileMarkdownEditor({ tab, active, focused, closing, onLoad, onChange, onSaved, register, navigation }: FileProps) {
   const { document, status, message, edit, flush, retry, reload, overwrite } = useMarkdownDocument(tab.path, onLoad, onChange, onSaved);
   const [preview, setPreview] = useState(false);
   const editor = useRef<EditorView | null>(null);
+  const previewEditor = useRef<EditorView | null>(null);
+  const findEditor = useRef<EditorView | null>(null);
+  findEditor.current = preview ? previewEditor.current : editor.current;
+  const find = useEditorFind(findEditor, focused, `${tab.content.length}:${preview}`);
   const lastNavigation = useRef<number | null>(null);
 
   useEffect(() => {
@@ -155,23 +162,32 @@ function FileMarkdownEditor({ tab, active, closing, onLoad, onChange, onSaved, r
         </div>
       )}
       {document && (
-        <>
+        <div className="markdown-body">
+          <FindBar {...find} />
           <div className="markdown-surface" hidden={preview}>
             <EditorSurface key={document.revision} path={tab.path} text={document.text} separator={document.separator} onChange={edit} editorRef={editor} />
           </div>
-          {preview && <EditorSurface path={tab.path} text={tab.content} separator={document.separator} onChange={edit} readOnly />}
-        </>
+          {preview && (
+            <div className="markdown-surface">
+              <EditorSurface path={tab.path} text={tab.content} separator={document.separator} onChange={edit} editorRef={previewEditor} readOnly />
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
 }
 
-function DraftMarkdownEditor({ tab, active, closing, onChange, register, onSaveDraft }: Props) {
+function DraftMarkdownEditor({ tab, active, focused, closing, onChange, register, onSaveDraft }: Props) {
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const initialText = useRef(tab.content);
   const editor = useRef<EditorView | null>(null);
+  const previewEditor = useRef<EditorView | null>(null);
+  const findEditor = useRef<EditorView | null>(null);
+  findEditor.current = preview ? previewEditor.current : editor.current;
+  const find = useEditorFind(findEditor, focused, `${tab.content.length}:${preview}`);
   const currentTab = useRef(tab);
   const saveDraftRef = useRef(onSaveDraft);
   currentTab.current = tab;
@@ -272,10 +288,17 @@ function DraftMarkdownEditor({ tab, active, closing, onChange, register, onSaveD
           <button onClick={() => void save()}>Retry save</button>
         </div>
       )}
-      <div className="markdown-surface" hidden={preview}>
-        <EditorSurface key={tab.id} path={tab.id} text={initialText.current} separator="\n" onChange={onChange} editorRef={editor} />
+      <div className="markdown-body">
+        <FindBar {...find} />
+        <div className="markdown-surface" hidden={preview}>
+          <EditorSurface key={tab.id} path={tab.id} text={initialText.current} separator="\n" onChange={onChange} editorRef={editor} />
+        </div>
+        {preview && (
+          <div className="markdown-surface">
+            <EditorSurface path={tab.id} text={tab.content} separator="\n" onChange={onChange} editorRef={previewEditor} readOnly />
+          </div>
+        )}
       </div>
-      {preview && <EditorSurface path={tab.id} text={tab.content} separator="\n" onChange={onChange} readOnly />}
     </div>
   );
 }
