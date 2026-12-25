@@ -109,7 +109,7 @@ try {
   writeFileSync(file, archive);
   const extract = platform.asset.endsWith(".zip") && process.platform === "win32"
     ? spawnSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${file.replace(/'/g, "''")}' -DestinationPath '${work.replace(/'/g, "''")}' -Force`], { stdio: "inherit" })
-    : spawnSync("tar", [platform.asset.endsWith(".zip") ? "-xf" : "-xzf", file, "-C", work], { stdio: "inherit" });
+    : spawnSync("tar", [platform.asset.endsWith(".zip") ? "-xf" : "-xzf", platform.asset], { cwd: work, stdio: "inherit" });
   if (extract.status !== 0) fail("could not unpack the archive.");
 
   mkdirSync(resources, { recursive: true });

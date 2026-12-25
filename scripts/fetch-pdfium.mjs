@@ -76,7 +76,9 @@ const work = mkdtempSync(join(tmpdir(), "pdfium-"));
 try {
   const file = join(work, platform.asset);
   writeFileSync(file, archive);
-  const extract = spawnSync("tar", ["-xzf", file, "-C", work], { stdio: "inherit" });
+  // Relative archive name + cwd: an absolute Windows path (C:\...) makes
+  // tar treat the drive letter as a remote host and fail.
+  const extract = spawnSync("tar", ["-xzf", platform.asset], { cwd: work, stdio: "inherit" });
   if (extract.status !== 0) fail("could not unpack the archive (is `tar` installed?).");
 
   mkdirSync(resources, { recursive: true });
