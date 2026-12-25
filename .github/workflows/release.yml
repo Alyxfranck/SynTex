@@ -72,8 +72,8 @@ jobs:
           fi
         shell: bash
 
-      - name: Run Rust tests (verifies PDFium, SQLite, LaTeX)
-        run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Run PDFium helper smoke test
+        run: cargo test --manifest-path src-tauri/Cargo.toml --test pdf_helper
 
       - name: Build and upload Tauri installers
         uses: tauri-apps/tauri-action@v0

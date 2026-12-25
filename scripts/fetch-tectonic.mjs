@@ -107,9 +107,10 @@ const work = mkdtempSync(join(tmpdir(), "tectonic-"));
 try {
   const file = join(work, platform.asset);
   writeFileSync(file, archive);
-  const tarArgs = platform.asset.endsWith(".zip") ? ["-xf", file, "-C", work] : ["-xzf", file, "-C", work];
-  const extract = spawnSync("tar", tarArgs, { stdio: "inherit" });
-  if (extract.status !== 0) fail("could not unpack the archive (is `tar` installed?).");
+  const extract = platform.asset.endsWith(".zip") && process.platform === "win32"
+    ? spawnSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${file.replace(/'/g, "''")}' -DestinationPath '${work.replace(/'/g, "''")}' -Force`], { stdio: "inherit" })
+    : spawnSync("tar", [platform.asset.endsWith(".zip") ? "-xf" : "-xzf", file, "-C", work], { stdio: "inherit" });
+  if (extract.status !== 0) fail("could not unpack the archive.");
 
   mkdirSync(resources, { recursive: true });
   cpSync(join(work, platform.from), targetPath);
